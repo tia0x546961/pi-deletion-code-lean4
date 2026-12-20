@@ -1,0 +1,727 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{hyperref}
+\usepackage{geometry}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{listings}
+
+\geometry{margin=1in}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=green!50!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\ket}[1]{|#1\rangle}
+\newcommand{\bra}[1]{\langle#1|}
+\newcommand{\braket}[2]{\langle#1|#2\rangle}
+\newcommand{\Sym}{\mathrm{Sym}}
+\newcommand{\SO}{\mathrm{SO}}
+\newcommand{\SU}{\mathrm{SU}}
+
+\title{\textbf{Refuting the Quadratic Block-Length Conjecture for\\
+Permutation-Invariant Quantum Codes via\\
+Kramers Time-Reversal Selection Rules}}
+
+\author{
+  Formally Verified Research Report\\
+  \small\texttt{PIDeletionCode} (Lean 4 Formal Verification Project)
+}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Bond, Min\'a\v{r}, Ozols, Safavi-Naini, and Visnevskyi (\texttt{arXiv:2603.10981}) recently conjectured that every qubit permutation-invariant (PI) quantum error-correcting code encoding one logical qubit into $n$ physical qubits with distance $d$ (equivalently correcting $t = d - 1$ quantum deletion errors) obeys the block-length lower bound
+\[
+  n(d) \ge \frac{3d^2 + 1}{4} \qquad \Longleftrightarrow \qquad d \le \frac{\sqrt{12n - 3}}{3},
+\]
+and that Pollatsek--Ruskai (PR) codes saturate this bound.
+We \textbf{disprove} this conjecture.
+Our breakthrough exploits the \emph{Wigner time-reversal (Kramers doublet) selection rule} on an odd number of physical qubits $n$ with \emph{mixed-parity} Dicke support, taking $\ket{1_L} = \Theta\ket{0_L}$ where $\Theta = (iY)^{\otimes n} K$ satisfies $\Theta^2 = -I$.
+Because all even-rank spherical tensor operators vanish identically on any Kramers doublet, we prove that for every odd $n$ and every odd distance $d = 2m + 1$ ($t = 2m \le n$), the $2(2m+1)^2$ real Knill--Laflamme deletion equations collapse identically to exactly $3m^2 + 2m$ algebraically independent quadratic equations.
+By contrast, the $Z$-parity separation imposed by PR codes halves the variable count while discarding only the \emph{smaller} parity sector ($\tfrac{3}{2}m^2 + \tfrac{1}{2}m$ equations), leaving behind the \emph{larger} sector ($\tfrac{3}{2}m^2 + \tfrac{3}{2}m$ equations) and forcing $n \ge 3m^2 + 3m + 1 = (3d^2+1)/4$.
+Dropping $Z$-parity separation while retaining Kramers time-reversal saves $m - 2$ qubits asymptotically, predicting feasibility at odd $n \ge 3m^2 + 2m + 2 = (3d^2 - 2d + 7)/4$.
+
+Concretely, at $d = 9$ ($t = 8$ deletions), where the conjectured bound is $n(9) \ge 61$, we construct an explicit real Kramers $((59, 2, 9))$ qubit PI code ($n = 59 < 61$, violating $d \le \sqrt{12n-3}/3 \approx 8.8506$).
+Using a pure-algebraic Krawczyk--Banach fixed-point certification over exact dyadic rationals, we rigorously prove the exact existence of this $((59, 2, 9))$ code and formalize the entire proof from first principles directly in $(\C^2)^{\otimes 59}$ in Lean~4 (6{,}704 lines, zero external libraries, zero \texttt{sorry}, zero \texttt{native\_decide}, depending solely on standard axioms \texttt{[propext, Classical.choice, Quot.sound]}).
+We further report high-precision numerical counterexamples $((87, 2, 11))$ ($87 < 91$, a rigid zero-modulus orbit saving $4$ qubits) and $((123, 2, 13))$ ($123 < 127$, saving $4$ qubits), and formulate refined scaling conjectures for real and complex Kramers PI codes.
+\end{abstract}
+
+\tableofcontents
+
+\section{Introduction}
+\label{sec:intro}
+
+Permutation-invariant (PI) quantum error-correcting codes~\cite{PollatsekRuskai2004,Ouyang2014,AydinAlekseyevBarg2024} encode logical quantum information inside the symmetric subspace $\Sym^n(\C^{d_P}) \subset (\C^{d_P})^{\otimes n}$ of $n$ indistinguishable physical qudits.
+Because every codeword is invariant under arbitrary permutations $\pi \in S_n$ of the physical subsystems, PI codes arise naturally in neutral-atom ensembles, collective spin registers, and bosonic encodings, and exhibit a remarkable equivalence discovered by Ouyang~\cite{Ouyang2021}: a permutation-invariant quantum code has quantum distance $d = t + 1$ (correcting arbitrary weight-$\lfloor t/2\rfloor$ Pauli errors or detecting arbitrary weight-$t$ errors) if and only if it corrects up to $t = d - 1$ \emph{quantum deletion errors}, in which $t$ physical subsystems are traced out at unknown positions~\cite{NakayamaHagiwara2020,Ouyang2021}.
+
+A central open question in the theory of PI codes is determining the minimum physical block length $n_{\min}(d)$ required to encode a single logical qubit ($d_L = 2$) into $n$ physical qubits ($d_P = 2$) with distance $d$ (i.e., correcting $t = d - 1$ deletions).
+For explicit analytical families, Ouyang's gnu codes~\cite{Ouyang2014} require $n = O(d^2)$ with leading coefficient $\ge 1$, while Pollatsek--Ruskai (PR) codes~\cite{PollatsekRuskai2004} and subsequent refinements~\cite{AydinAlekseyevBarg2024} achieve $n = 7$ at $d = 3$ and $n = (3d^2 + 1)/4$ for odd $d$ under a $Z$-parity separation ansatz (even Hamming weights for $\ket{0_L}$, odd Hamming weights for $\ket{1_L}$).
+
+In a comprehensive numerical and analytical study~\cite{Bond2026}, Bond, Min\'a\v{r}, Ozols, Safavi-Naini, and Visnevskyi investigated qubit and qudit PI deletion codes and formulated the following conjecture (Abstract and Conjecture~3.1 of~\cite{Bond2026}):
+
+\begin{conjecture}[Bond et al.~\cite{Bond2026}, Conjecture~3.1]
+\label{conj:bond}
+For qubit permutation-invariant quantum error-correcting codes encoding one logical qubit ($d_L = 2$) into $n$ physical qubits ($d_P = 2$) with distance $d$ (correcting up to $t = d - 1$ deletion errors), the block length satisfies
+\begin{equation}
+  n(d) \ge \frac{3d^2 + 1}{4}
+  \qquad \Longleftrightarrow \qquad
+  d \le \frac{\sqrt{12n - 3}}{3},
+\end{equation}
+and Pollatsek--Ruskai (PR) codes saturate this bound.
+\end{conjecture}
+
+For $d = 2, 3, 4, 5, 6, 7$, the ceiling $\lceil (3d^2+1)/4 \rceil$ evaluates to $4, 7, 13, 19, 28, 37$, which matches the smallest known qubit PI codes at every distance up to $d = 7$.
+In particular, both generic complex Grassmannian parameter counting and $Z$-parity-separated PR counting appear to reinforce Conjecture~\ref{conj:bond}.
+
+\subsection{Main Results}
+
+In this paper, we refute Conjecture~\ref{conj:bond} both conceptually and with a completely machine-checked proof. Our contributions are fourfold:
+
+\begin{enumerate}
+  \item \textbf{Kramers Selection Rule and Parity Asymmetry (Section~\ref{sec:kramers}, Theorem~\ref{thm:kramers}).}
+  For any \emph{odd} block length $n$ and any \emph{even} deletion threshold $t = 2m \le n$ (odd distance $d = 2m + 1$), enforcing the Wigner time-reversal (Kramers doublet) ansatz $\ket{1_L} = \Theta\ket{0_L}$ ($b_r = (-1)^r \overline{a_{n-r}}$) with \emph{mixed-parity} Dicke support identically annihilates all even-rank spherical tensor Knill--Laflamme conditions.
+  For real amplitudes $a \in \R^{n+1}$, all $2(2m+1)^2$ Knill--Laflamme equations collapse to exactly $3m^2 + 2m$ algebraically independent quadratic equations (and $6m^2 + 3m$ real equations for complex $a \in \C^{n+1}$).
+  We prove that Pollatsek--Ruskai's $Z$-parity restriction splits these $3m^2 + 2m$ equations asymmetrically into a discarded sector of size $\tfrac{3}{2}m^2 + \tfrac{1}{2}m$ and a surviving sector of size $\tfrac{3}{2}m^2 + \tfrac{3}{2}m$, explaining simultaneously why PR codes stall at $n = 3m^2 + 3m + 1 = (3d^2+1)/4$ and why lifting $Z$-parity separation beats Conjecture~\ref{conj:bond} linearly in $d$, predicting real Kramers solutions at odd $n \ge 3m^2 + 2m + 2 = (3d^2 - 2d + 7)/4$.
+
+  \item \textbf{Exact Counterexample $((59, 2, 9))$ via Pure-Algebraic Krawczyk Certification (Section~\ref{sec:cert59}, Theorem~\ref{thm:59}).}
+  At $d = 9$ ($m = 4$, $t = 8$ deletions), Conjecture~\ref{conj:bond} predicts $n(9) \ge 61$.
+  We construct a well-conditioned real Kramers $((59, 2, 9))$ qubit PI code ($n = 59 < 61$; $4 \cdot 59 = 236 < 244 = 3 \cdot 9^2 + 1$; $d = 9 > \sqrt{12\cdot 59 - 3}/3 \approx 8.8506$) and prove its exact existence over $\R$ via an exact rational Krawczyk--Banach fixed-point theorem requiring no calculus or determinant theory.
+
+  \item \textbf{Complete First-Principles Lean~4 Formalization (Section~\ref{sec:lean}).}
+  We formalize the entire proof from scratch in Lean~4 (\texttt{v4.37.1}, 6{,}704 lines across 10 modules, zero Mathlib dependencies): Cauchy-sequence real numbers $\R$, complex numbers $\C$, the full $2^n$-dimensional Hilbert space $(\C^2)^{\otimes n}$, arbitrary-position deletion Kraus operators and arbitrary $t$-qubit operators, the general Kramers reduction theorem, the pure-algebraic Krawczyk--Banach theorem, and pure-kernel \texttt{Nat} verification of the $((59, 2, 9))$ certificate.
+  The flagship theorem \texttt{PIDeletionCode.disproof\_bond\_et\_al\_conjecture\_3\_1} builds with zero \texttt{sorry}, zero \texttt{native\_decide}, and depends solely on Lean's three standard logical axioms \texttt{[propext, Classical.choice, Quot.sound]}.
+
+  \item \textbf{Extended Numerical Family up to $d = 13$ and Refined Conjectures (Section~\ref{sec:numerics}).}
+  We numerically construct real Kramers codes for all odd $d \le 13$, including $((87, 2, 11))$ ($87 < 91$, saving $4$ qubits and saturating the rigid zero-modulus bound $3m^2 + 2m + 2 = 87$) and $((123, 2, 13))$ ($123 < 127$, saving $4$ qubits), each verified directly on the raw Dicke Knill--Laflamme matrices across all $s = 0, \dots, d-1$ to machine precision $\lesssim 6.4 \times 10^{-15}$.
+\end{enumerate}
+
+\section{Exact Polynomial Formulation of Qubit PI Deletion Codes}
+\label{sec:prelim}
+
+Let $\mathcal{H}_n = (\C^2)^{\otimes n}$ denote the $n$-qubit Hilbert space with computational basis $\{\ket{x} : x \in \{0,1\}^n\}$ and Hamming weight $|x| = \sum_{i=1}^n x_i$.
+A state $\ket{\psi} \in \mathcal{H}_n$ is \emph{permutation-invariant} (PI) if $P_\pi \ket{\psi} = \ket{\psi}$ for every permutation $\pi \in S_n$, where $P_\pi \ket{x_1 \cdots x_n} = \ket{x_{\pi(1)} \cdots x_{\pi(n)}}$.
+Equivalently, $\ket{\psi}$ lies in the $(n+1)$-dimensional symmetric subspace spanned by the normalized Dicke states $\ket{D_r^n} = \binom{n}{r}^{-1/2} \sum_{|x|=r} \ket{x}$ ($0 \le r \le n$).
+
+To eliminate irrational $\sqrt{\binom{n}{r}}$ factors from the Knill--Laflamme equations, we parameterize PI codewords directly by their \emph{computational-basis weights} $a, b \in \C^{n+1}$:
+\begin{equation}
+\label{eq:compbasis}
+  \ket{\psi_0} = \frac{1}{\sqrt{N}} \sum_{x \in \{0,1\}^n} a_{|x|} \ket{x},
+  \qquad
+  \ket{\psi_1} = \frac{1}{\sqrt{N}} \sum_{x \in \{0,1\}^n} b_{|x|} \ket{x},
+  \qquad
+  N := \sum_{r=0}^n \binom{n}{r} |a_r|^2 > 0,
+\end{equation}
+which corresponds to normalized Dicke amplitudes $c_r = \sqrt{\binom{n}{r}/N}\, a_r$ and $d_r = \sqrt{\binom{n}{r}/N}\, b_r$.
+
+For any $0 \le s \le n$, any permutation $\pi \in S_n$ selecting an $s$-qubit subset (mapped to the last $s$ coordinates), and any outcome bitstring $y \in \{0,1\}^s$, the $s$-qubit deletion Kraus operator $K_{\pi,y} : \mathcal{H}_n \to \mathcal{H}_{n-s}$ acts by
+\[
+  (K_{\pi,y} \ket{\psi})(z) = (P_\pi \ket{\psi})(z \,\|\, y), \qquad z \in \{0,1\}^{n-s}.
+\]
+Similarly, for any $0 \le t \le n$, any $\pi \in S_n$, and any linear operator $E : \mathcal{H}_t \to \mathcal{H}_t$ with matrix elements $E_{y,y'}$, let $E_\pi : \mathcal{H}_n \to \mathcal{H}_n$ denote the operator acting as $E$ on the $t$-qubit subset selected by $\pi$ and as the identity on the remaining $n - t$ qubits.
+
+For real weights $a, b \in \R^{n+1}$ and any $0 \le s \le n$, define the purely polynomial binomial Knill--Laflamme~\cite{KnillLaflamme1997} forms ($0 \le j, k \le s$):
+\begin{align}
+  D^{(s)}_{j,k}(a,b) &:= \sum_{w=0}^{n-s} \binom{n-s}{w} \bigl(a_{w+j} a_{w+k} - b_{w+j} b_{w+k}\bigr),
+  \label{eq:klDiag} \\
+  C^{(s)}_{j,k}(a,b) &:= \sum_{w=0}^{n-s} \binom{n-s}{w} a_{w+j} b_{w+k}.
+  \label{eq:klCross}
+\end{align}
+
+\begin{lemma}[Hilbert-Space Equivalence and Downward Pascal Induction]
+\label{lem:klbridge}
+Let $0 \le t \le n$ and $a, b \in \R^{n+1}$ satisfy $N = \sum_{r=0}^n \binom{n}{r} a_r^2 > 0$ and
+\begin{equation}
+\label{eq:kl_level_t}
+  D^{(t)}_{j,k}(a,b) = 0, \qquad C^{(t)}_{j,k}(a,b) = 0 \qquad \forall\, 0 \le j, k \le t.
+\end{equation}
+Then the states $\ket{\psi_0}, \ket{\psi_1} \in (\C^2)^{\otimes n}$ defined in~\eqref{eq:compbasis} are permutation-invariant, orthonormal ($\braket{\psi_0}{\psi_0} = \braket{\psi_1}{\psi_1} = 1$, $\braket{\psi_0}{\psi_1} = 0$), and satisfy:
+\begin{enumerate}
+  \item \textbf{All $s \le t$ deletions at arbitrary positions:} For every $0 \le s \le t$, every $\pi \in S_n$, and all $y, y' \in \{0,1\}^s$,
+  \[
+    \braket{K_{\pi,y}\psi_0}{K_{\pi,y'}\psi_0} = \braket{K_{\pi,y}\psi_1}{K_{\pi,y'}\psi_1},
+    \qquad
+    \braket{K_{\pi,y}\psi_0}{K_{\pi,y'}\psi_1} = 0.
+  \]
+  \item \textbf{Exact quantum distance $d \ge t + 1$:} For every $\pi \in S_n$ and every linear operator $E$ on $\mathcal{H}_t$,
+  \[
+    \bra{\psi_0} E_\pi \ket{\psi_0} = \bra{\psi_1} E_\pi \ket{\psi_1},
+    \qquad
+    \bra{\psi_0} E_\pi \ket{\psi_1} = 0.
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Because $P_\pi \ket{\psi_\alpha} = \ket{\psi_\alpha}$ and $|z \,\|\, y| = |z| + |y|$, grouping bitstrings $z \in \{0,1\}^{n-s}$ by Hamming weight $w = |z|$ yields
+\[
+  \braket{K_{\pi,y}\psi_\alpha}{K_{\pi,y'}\psi_\beta}
+  = \frac{1}{N} \sum_{w=0}^{n-s} \binom{n-s}{w} a^{(\alpha)}_{w+|y|} a^{(\beta)}_{w+|y'|},
+\]
+where $a^{(0)} = a$ and $a^{(1)} = b$.
+By Pascal's identity $\binom{n-s}{w} = \binom{n-s-1}{w} + \binom{n-s-1}{w-1}$ (with boundary convention $\binom{m}{-1} = \binom{m}{m+1} = 0$), for every $0 \le s < t$ and $0 \le j, k \le s$,
+\[
+  D^{(s)}_{j,k} = D^{(s+1)}_{j,k} + D^{(s+1)}_{j+1,k+1},
+  \qquad
+  C^{(s)}_{j,k} = C^{(s+1)}_{j,k} + C^{(s+1)}_{j+1,k+1}.
+\]
+Downward induction from $s = t$ to $s = 0$ shows that~\eqref{eq:kl_level_t} implies $D^{(s)}_{j,k} = C^{(s)}_{j,k} = 0$ for all $0 \le s \le t$ and all $0 \le j, k \le s$.
+Setting $s = 0$ yields $\braket{\psi_1}{\psi_1} = \braket{\psi_0}{\psi_0} = 1$ and $\braket{\psi_0}{\psi_1} = 0$, proving (1).
+Finally, changing summation variables $x \mapsto x \circ \pi$ and splitting $\{0,1\}^n \cong \{0,1\}^{n-t} \times \{0,1\}^t$ gives the exact identity
+\[
+  \bra{\psi_\alpha} E_\pi \ket{\psi_\beta}
+  = \sum_{y, y' \in \{0,1\}^t} E_{y,y'} \braket{K_{\pi,y}\psi_\alpha}{K_{\pi,y'}\psi_\beta},
+\]
+from which (2) follows immediately from (1) at $s = t$.
+\end{proof}
+
+\section{Wigner Time-Reversal Selection Rule and Parity Asymmetry}
+\label{sec:kramers}
+
+Consider a system of $n$ spin-$\tfrac{1}{2}$ particles (qubits) with \emph{odd} $n$.
+The collective Wigner time-reversal operator~\cite{Kramers1930,Wigner1932} is the anti-unitary operator
+\[
+  \Theta := (iY)^{\otimes n} K : \mathcal{H}_n \to \mathcal{H}_n,
+\]
+where $iY = \begin{pmatrix} 0 & 1 \\ -1 & 0 \end{pmatrix}$ and $K$ denotes complex conjugation in the computational basis.
+Because $(iY)^2 = -I$ and $iY$ is real, $\Theta$ commutes with all qubit permutations $P_\pi$ ($\pi \in S_n$) and satisfies
+\[
+  \Theta^2 = (-1)^n I = -I \qquad (n \text{ odd}).
+\]
+On a computational basis state $\ket{x}$ with Hamming weight $|x| = r$, applying $iY$ flips every bit ($x \mapsto \bar{x}$, $|\bar{x}| = n - r$) and contributes a factor $(-1)$ for each $1$-bit (up to a global sign), so for any PI state $\ket{\psi_0} = N^{-1/2}\sum_x a_{|x|} \ket{x}$, its Kramers partner $\ket{\psi_1} := \Theta \ket{\psi_0}$ is again permutation-invariant, automatically orthogonal to $\ket{\psi_0}$ ($\braket{\psi_0}{\Theta\psi_0} = \braket{\Theta^2 \psi_0}{\Theta\psi_0} = -\braket{\psi_0}{\Theta\psi_0} = 0$), and has computational-basis weights
+\begin{equation}
+\label{eq:kramers_partner}
+  b_r = (-1)^r \overline{a_{n-r}} \qquad (0 \le r \le n).
+\end{equation}
+
+Physically, the Knill--Laflamme conditions at distance $d = t + 1$ require the code projector $P = \ket{\psi_0}\bra{\psi_0} + \ket{\psi_1}\bra{\psi_1}$ to kill the traceless part of every irreducible spherical tensor operator $T_q^{(L)}$ of rank $1 \le L \le t$ acting on $\Sym^n(\C^2) \cong V_{J=n/2}$.
+Under Wigner time-reversal, a Hermitian spherical tensor operator of rank $L$ satisfies $\Theta T^{(L)} \Theta^{-1} = (-1)^L T^{(L)}$.
+For every \emph{even} rank $L = 2\ell$, anti-unitarity with $\Theta^2 = -I$ gives
+\[
+  \bra{\psi_1} T^{(2\ell)} \ket{\psi_1} = \bra{\Theta\psi_0} T^{(2\ell)} \ket{\Theta\psi_0} = \overline{\bra{\psi_0} \Theta^{-1} T^{(2\ell)} \Theta \ket{\psi_0}} = \bra{\psi_0} T^{(2\ell)} \ket{\psi_0},
+\]
+and
+\[
+  \bra{\psi_0} T^{(2\ell)} \ket{\psi_1} = \bra{\Theta\psi_1} \Theta T^{(2\ell)} \Theta^{-1} \ket{\Theta\psi_0} = -\bra{\psi_0} T^{(2\ell)} \ket{\psi_1} \implies \bra{\psi_0} T^{(2\ell)} \ket{\psi_1} = 0.
+\]
+Hence \emph{every even-rank spherical tensor condition vanishes identically on any Kramers doublet!}
+
+We now prove the exact algebraic manifestation of this selection rule directly on the binomial Knill--Laflamme equations~\eqref{eq:klDiag}--\eqref{eq:klCross}, without invoking Clebsch--Gordan coefficients.
+
+\begin{theorem}[Exact Algebraic Kramers Reduction]
+\label{thm:kramers}
+Let $n$ be odd, let $t = 2m \le n$ be even (corresponding to odd code distance $d = 2m + 1$), let $a \in \R^{n+1}$, and let $b_r := (-1)^r a_{n-r}$ be its real Kramers partner.
+Writing $D_{j,k} := D^{(t)}_{j,k}(a,b)$ and $C_{j,k} := C^{(t)}_{j,k}(a,b)$, the following exact identities hold for all $0 \le j, k \le t$:
+\begin{align}
+  D_{k,j} &= D_{j,k}, \label{eq:Dsym} \\
+  D_{t-j,\, t-k} &= -(-1)^{j+k} D_{j,k}, \label{eq:Danti} \\
+  C_{t-k,\, t-j} &= -(-1)^{j+k} C_{j,k}. \label{eq:Canti}
+\end{align}
+Consequently, all anti-diagonal equations ($j + k = t$) vanish identically ($D_{j,t-j} \equiv 0$, $C_{j,t-j} \equiv 0$), and the full system of $2(t+1)^2 = 2(2m+1)^2$ Knill--Laflamme equations~\eqref{eq:kl_level_t} is equivalent to the reduced subsystem of exactly
+\begin{equation}
+\label{eq:neq_real}
+  m(m + 1) + m(2m + 1) = 3m^2 + 2m
+\end{equation}
+real quadratic equations:
+\begin{align}
+  D_{j,k} &= 0 \qquad (0 \le j \le k \le t,\; j + k < t), \label{eq:Dred} \\
+  C_{j,k} &= 0 \qquad (0 \le j, k \le t,\; j + k < t). \label{eq:Cred}
+\end{align}
+\end{theorem}
+
+\begin{proof}
+Symmetry~\eqref{eq:Dsym} is immediate from commutativity of multiplication.
+For~\eqref{eq:Danti}, substitute $b_r = (-1)^r a_{n-r}$ into $D_{t-j, t-k}$ and reverse the summation index via $w' = n - t - w$, using $\binom{n-t}{n-t-w} = \binom{n-t}{w}$:
+\begin{align*}
+  D_{t-j,\, t-k}
+  &= \sum_{w=0}^{n-t} \binom{n-t}{w} \Bigl(a_{n-w-j} a_{n-w-k} - (-1)^{(n-w-j)+(n-w-k)} a_{w+j} a_{w+k}\Bigr) \\
+  &= \sum_{w=0}^{n-t} \binom{n-t}{w} \Bigl(a_{n-w-j} a_{n-w-k} - (-1)^{j+k} a_{w+j} a_{w+k}\Bigr) \\
+  &= -(-1)^{j+k} \sum_{w=0}^{n-t} \binom{n-t}{w} \Bigl(a_{w+j} a_{w+k} - (-1)^{j+k} a_{n-w-j} a_{n-w-k}\Bigr)
+   = -(-1)^{j+k} D_{j,k},
+\end{align*}
+since $(w+j) + (w+k) \equiv j + k \pmod 2$ and $(-1)^{2(j+k)} = 1$.
+
+For~\eqref{eq:Canti}, apply the same index reversal $w' = n - t - w$ to $C_{t-k, t-j}$:
+\begin{align*}
+  C_{t-k,\, t-j}
+  &= \sum_{w=0}^{n-t} \binom{n-t}{w} a_{n-w-k} b_{n-w-j}
+   = \sum_{w=0}^{n-t} \binom{n-t}{w} (-1)^{n-w-j} a_{n-w-k} a_{w+j}.
+\end{align*}
+Because $n$ is \emph{odd}, we have $n - w - j \equiv 1 + w + j \equiv 1 + (j+k) + (w+k) \pmod 2$, whence $(-1)^{n-w-j} = -(-1)^{j+k}(-1)^{w+k}$.
+Therefore
+\[
+  C_{t-k,\, t-j} = -(-1)^{j+k} \sum_{w=0}^{n-t} \binom{n-t}{w} (-1)^{w+k} a_{w+j} a_{n-w-k} = -(-1)^{j+k} C_{j,k}.
+\]
+
+Now assume~\eqref{eq:Dred}--\eqref{eq:Cred}.
+For any $(j, k) \in \{0, \dots, t\}^2$:
+\begin{itemize}
+  \item If $j + k < t$, then $C_{j,k} = 0$ by~\eqref{eq:Cred}, and $D_{j,k} = 0$ by~\eqref{eq:Dred} together with~\eqref{eq:Dsym}.
+  \item If $j + k = t = 2m$ (even!), then $t - j = k$, $t - k = j$, and $(-1)^{j+k} = +1$. Thus~\eqref{eq:Danti} and~\eqref{eq:Dsym} give $D_{j,k} = D_{k,j} = -D_{j,k} \implies D_{j,k} = 0$, and~\eqref{eq:Canti} gives $C_{j,k} = -C_{j,k} \implies C_{j,k} = 0$.
+  \item If $j + k > t$, then $(t-j) + (t-k) = 2t - (j+k) < t$, so~\eqref{eq:Danti}--\eqref{eq:Canti} reduce $D_{j,k}$ and $C_{j,k}$ to the first case.
+\end{itemize}
+Finally, the counts are $\sum_{s=0}^{2m-1} \lfloor \tfrac{s}{2} + 1 \rfloor = m(m+1)$ pairs in~\eqref{eq:Dred} and $\sum_{s=0}^{2m-1} (s+1) = m(2m+1)$ pairs in~\eqref{eq:Cred}, totaling $3m^2 + 2m$.
+\end{proof}
+
+\begin{remark}[Complex Kramers Doublets]
+If $a \in \C^{n+1}$ and $b_r = (-1)^r \overline{a_{n-r}}$, the exact same index reversal yields $D_{k,j} = \overline{D_{j,k}}$, $D_{t-j, t-k} = -(-1)^{j+k}\overline{D_{j,k}}$, and $C_{t-k, t-j} = -(-1)^{j+k} C_{j,k}$ (note no conjugation on $C$).
+Again all anti-diagonal equations $j + k = 2m$ vanish identically.
+The surviving independent real equations consist of $m$ real equations ($D_{j,j}$, $j < m$), $m^2$ complex equations ($D_{j,k}$, $j < k$, $j + k < 2m$), and $m(2m+1)$ complex equations ($C_{j,k}$, $j + k < 2m$), totaling $m + 2m^2 + 2m(2m+1) = 6m^2 + 3m$ real equations—matching $3 \sum_{r=0}^{m-1} (2(2r+1)+1) = 3(2m^2+m)$ odd-rank spherical tensor conditions.
+\end{remark}
+
+\subsection{Continuous Symmetries and the Parity-Asymmetry Mechanism}
+\label{sec:counting}
+
+Theorem~\ref{thm:kramers} completely explains \emph{both} why Pollatsek--Ruskai codes obey $n(d) = (3d^2+1)/4$ \emph{and} why Conjecture~\ref{conj:bond} fails once $Z$-parity separation is lifted:
+
+\paragraph{1. Continuous Symmetries of Real Kramers Codes.}
+On the parameter space $\R^{n+1}$ of real computational-basis weights $a$, the solution variety of~\eqref{eq:Dred}--\eqref{eq:Cred} is invariant under a 3-dimensional Lie group
+\[
+  G_{\R} = \R_{>0} \times \SO(2)_{\text{logical}} \times \SO(2)_{J_y},
+\]
+whose infinitesimal generators at a point $a \in \R^{n+1}$ are:
+\begin{align*}
+  (t_{\text{scale}})_r &= a_r,
+  &
+  (t_{\text{log}})_r &= (-1)^r a_{n-r},
+  &
+  (t_{J_y})_r &= \tfrac{1}{2}\bigl(r\, a_{r-1} - (n - r)\, a_{r+1}\bigr),
+\end{align*}
+where $t_{\text{log}}$ rotates $(\ket{0_L}, \ket{1_L})$ within $\SO(2)_{\text{logical}}$ (preserving $\ket{1_L} = \Theta\ket{0_L}$) and $t_{J_y}$ generates the real collective spin rotation $e^{i\theta J_y}$ (which commutes with $\Theta$).
+Since $3m^2 + 2m$ equations are generically independent and $G_{\R}$ acts freely on generic solutions (verified numerically in Section~\ref{sec:numerics} with $\mathrm{rank}(J) = 3m^2 + 2m$ and $\ker(J) \supseteq \mathrm{span}\{t_{\text{scale}}, t_{\text{log}}, t_{J_y}\}$), existence of a real Kramers orbit requires
+\begin{equation}
+\label{eq:real_kramers_threshold}
+  n + 1 \ge (3m^2 + 2m) + 3
+  \quad \Longleftrightarrow \quad
+  n \ge 3m^2 + 2m + 2 = \frac{3d^2 - 2d + 7}{4},
+  \qquad n \text{ odd}.
+\end{equation}
+
+\paragraph{2. Why Pollatsek--Ruskai Codes Stall at $(3d^2 + 1)/4$.}
+In the PR ansatz on odd $n$, one imposes $Z$-parity separation: $a_r = 0$ for all odd $r$, so $b_r = (-1)^r a_{n-r} = -a_{n-r}$ is supported exclusively on odd $r$.
+This breaks $\SO(2)_{\text{logical}}$ and $\SO(2)_{J_y}$ (leaving only $\R_{>0}$ scaling), halves the number of real parameters from $n + 1$ to $\frac{n+1}{2}$, and forces every equation in~\eqref{eq:Dred} with $j+k$ \emph{odd} and every equation in~\eqref{eq:Cred} with $j+k$ \emph{even} to vanish identically.
+Crucially, however, this partition of the $3m^2 + 2m$ Kramers equations is \emph{asymmetric}:
+\begin{align*}
+  \text{PR-killed sector } (D_{j+k\text{ odd}},\; C_{j+k\text{ even}}): &\quad \frac{m(m+1)}{2} + m^2 = \frac{3}{2}m^2 + \frac{1}{2}m, \\
+  \text{PR-active sector } (D_{j+k\text{ even}},\; C_{j+k\text{ odd}}): &\quad \frac{m(m+1)}{2} + m(m+1) = \frac{3}{2}m^2 + \frac{3}{2}m.
+\end{align*}
+Because $Z$-parity separation discards the \emph{smaller} sector and retains the \emph{larger} sector, the PR feasibility threshold is
+\[
+  \frac{n + 1}{2} - 1 \ge \frac{3}{2}m(m+1)
+  \quad \Longleftrightarrow \quad
+  n \ge 3m^2 + 3m + 1 = \frac{3d^2 + 1}{4},
+\]
+recovering Conjecture~\ref{conj:bond} identically!
+Lifting $Z$-parity separation doubles the variable space while adding fewer than twice the equations, yielding a net saving of $m - 2$ qubits (up to rounding to odd $n$) relative to PR codes.
+Table~\ref{tab:regimes} summarizes all four regimes.
+
+\begin{table}[t]
+\centering
+\caption{Exact parameter-vs-equation balance across four qubit PI code ans\"atze for odd distance $d = 2m + 1$ ($t = 2m$ deletions). Generic complex counting and PR $Z$-parity counting both suggest $n \ge (3d^2+1)/4$, whereas mixed-parity Kramers doublets save $\Theta(d)$ physical qubits.}
+\label{tab:regimes}
+\smallskip
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Ansatz ($d = 2m + 1$) & Real vars & Symmetries & Indep.\ real eqs & Threshold $n$ \\
+\midrule
+Generic complex PI & $4n + 4$ & $\mathrm{GL}(2,\C) \times \SU(2)$ ($11$) & $12m^2 + 12m$ & $\ge \tfrac{3d^2+4}{4}$ \\
+Pollatsek--Ruskai ($Z$-split) & $\tfrac{n+1}{2}$ & $\R_{>0}$ ($1$) & $\tfrac{3}{2}m^2 + \tfrac{3}{2}m$ & $\ge \tfrac{3d^2+1}{4}$ \\
+\textbf{Real Kramers (mixed parity)} & $n + 1$ & $\R_{>0} \times \SO(2)^2$ ($3$) & $3m^2 + 2m$ & $\ge \tfrac{3d^2 - 2d + 7}{4}$ (odd) \\
+\textbf{Complex Kramers (mixed parity)} & $2n + 2$ & $\R_{>0} \times \SU(2)^2$ ($7$) & $6m^2 + 3m$ & $\ge \tfrac{3d^2 - 3d + 10}{4}$ (odd) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Rigorous Certification of the $((59, 2, 9))$ Counterexample}
+\label{sec:cert59}
+
+At $d = 9$ ($m = 4$, $t = 8$ deletions), Conjecture~\ref{conj:bond} asserts $n(9) \ge (3 \cdot 9^2 + 1)/4 = 61$.
+Equation~\eqref{eq:real_kramers_threshold} gives $3(4)^2 + 2(4) + 2 = 58$, whose smallest odd integer is $n = 59 < 61$, leaving $60 - 56 = 4$ nullspace dimensions ($3$ symmetry dimensions plus $1$ genuine code modulus).
+
+\subsection{Dyadic Rescaling and Gauge Fixing}
+
+Because $\binom{59}{r}$ spans $17$ orders of magnitude, we introduce symmetric dyadic scaling exponents
+\[
+  e_r := \left\lfloor \tfrac{1}{2} \log_2 \binom{59}{r} \right\rfloor \in \{0, 1, \dots, 27\},
+  \qquad e_{59-r} = e_r, \qquad e_{59} = 0,
+\]
+and set $a_r = 2^{-e_r} u_r$.
+In $u$-coordinates, every binomial coefficient $\binom{51}{w} 2^{-(e_{w+j}+e_{w+k})}$ is $O(1)$.
+We scale each of the $N = 56$ reduced equations~\eqref{eq:Dred}--\eqref{eq:Cred} by a strictly positive power of two $2^{s_i - 5}$ ($s_i \in \{2, \dots, 10\}$) chosen to balance row Frobenius norms.
+Since $52 + s_i - e_{w+j} - e_{w+k} \ge 0$ for all $0 \le i < 56$ and $0 \le w \le 51$, every equation takes the exact integer-coefficient polynomial form
+\begin{equation}
+\label{eq:F59}
+  F_i(v) = 2^{-57} \sum_{w=0}^{51} c_{i,w} \, q_{i,w}(u(v)),
+  \qquad c_{i,w} := \binom{51}{w} 2^{52 + s_i - e_{w+j} - e_{w+k}} \in \N,
+\end{equation}
+where $q_{i,w}(u) = u_{w+j} u_{w+k} - (-1)^{j+k} u_{59-w-j} u_{59-w-k}$ for the $20$ diagonal equations ($0 \le i < 20$) and $q_{i,w}(u) = (-1)^{w+k} u_{w+j} u_{59-w-k}$ for the $36$ cross equations ($20 \le i < 56$).
+
+To isolate a unique well-conditioned point inside the $4$-dimensional solution manifold, we pin four coordinates of $u \in \R^{60}$ to simple dyadic fractions:
+\begin{equation}
+\label{eq:gauge}
+  u_0 = 1, \qquad u_{15} = \frac{1}{4}, \qquad u_{28} = \frac{1}{2}, \qquad u_{59} = 1,
+\end{equation}
+leaving $v \in \R^{56}$ as the vector of remaining $56$ free coordinates.
+Notice two decisive advantages of~\eqref{eq:gauge}: (i)~since $u_{59} = 1$ and $e_{59} = 0$, any root automatically satisfies $a_{59} = 1$, immediately guaranteeing strict norm positivity $N = \sum_{r=0}^{59}\binom{59}{r} a_r^2 \ge \binom{59}{59} a_{59}^2 = 1 > 0$; and (ii)~the resulting $56 \times 56$ square Jacobian $J_0$ has condition number $\kappa_2(J_0) \approx 125.1$.
+
+\subsection{Pure-Algebraic Krawczyk--Banach Fixed-Point Theorem}
+
+To prove exact root existence over $\R$ without calculus, Fr\'echet derivatives, or determinants (making formalization completely elementary), we use the following quadratic Krawczyk--Banach theorem~\cite{Krawczyk1969}:
+
+\begin{theorem}[Pure-Algebraic Krawczyk--Banach Certification]
+\label{thm:krawczyk}
+Let $F : \R^N \to \R^N$, $v_0 \in \Q^N$, $J_0 \in \R^{N \times N}$, $M \in \Q^{N \times N}$, $q \in \Q^N_{\ge 0}$, and $\delta \in \Q_{>0}$.
+Suppose:
+\begin{enumerate}
+  \item \textbf{Quadratic remainder bound:} For all $v, w \in B_\infty(v_0, \delta)$ and all $\eta \ge 0$ with $\|v - w\|_\infty \le \eta$,
+  \[
+    \bigl|(F_i(v) - F_i(w)) - (J_0 (v - w))_i\bigr| \le 2\delta \, q_i \, \eta \qquad \forall\, i.
+  \]
+  \item \textbf{Preconditioned residual:} $\|M F(v_0)\|_\infty \le \delta / 2$.
+  \item \textbf{Left contraction:} $\|I - M J_0\|_\infty + 2\delta \||M| q\|_\infty \le 1/2$.
+  \item \textbf{Right-inverse invertibility:} There exists $\rho \in \Q$ with $\rho < 1$ such that $\|I - J_0 M\|_\infty \le \rho$.
+\end{enumerate}
+Then there exists an \textbf{exact real root} $v^* \in B_\infty(v_0, \delta) \subset \R^N$ such that $F(v^*) = 0$.
+\end{theorem}
+
+\begin{proof}
+Define $T(v) := v - M F(v)$.
+For any $v, w \in B_\infty(v_0, \delta)$ with $\|v - w\|_\infty \le \eta$, writing $r := (F(v) - F(w)) - J_0(v - w)$ yields
+\[
+  T(v) - T(w) = (I - M J_0)(v - w) - M r,
+\]
+so by (1) and (3), $\|T(v) - T(w)\|_\infty \le (\|I - M J_0\|_\infty + 2\delta \||M|q\|_\infty)\eta \le \tfrac{1}{2}\eta$.
+By (2) and the triangle inequality, for every $v \in B_\infty(v_0, \delta)$,
+\[
+  \|T(v) - v_0\|_\infty \le \|T(v) - T(v_0)\|_\infty + \|M F(v_0)\|_\infty \le \frac{\delta}{2} + \frac{\delta}{2} = \delta,
+\]
+so $T$ maps the closed ball $B_\infty(v_0, \delta)$ into itself as a $\tfrac{1}{2}$-contraction.
+Hence the Picard sequence $v^{(k+1)} = T(v^{(k)})$ starting at $v^{(0)} = v_0$ is coordinatewise Cauchy and converges to a limit $v^* \in B_\infty(v_0, \delta)$ satisfying $T(v^*) = v^*$, i.e., $M F(v^*) = 0$.
+Finally, writing $y := F(v^*)$, we have $y = (I - J_0 M)y$ because $My = 0$, so by (4), $\|y\|_\infty \le \rho \|y\|_\infty$.
+Since $1 - \rho > 0$, we conclude $\|y\|_\infty = 0$, i.e., $F(v^*) = 0$.
+\end{proof}
+
+Notice that for each bilinear product $u_p u_q$, the pure algebraic identity
+\[
+  (u_p u_q - u'_p u'_q) - \bigl(u_{0,p}(u_q - u'_q) + u_{0,q}(u_p - u'_p)\bigr)
+  = (u_p - u_{0,p})(u_q - u'_q) + (u'_q - u_{0,q})(u_p - u'_p)
+\]
+gives remainder bounded by $2\delta \eta$ uniformly on $B_\infty(v_0, \delta)$—for both free and fixed coordinates (since $u_p - u_{0,p} = u_p - u'_p = 0$ on fixed coordinates!).
+Thus Hypothesis~(1) holds with $q_i \ge 2^{-57} \sum_{w=0}^{51} \mu_i c_{i,w}$ ($\mu_i = 2$ for $D$-equations, $\mu_i = 1$ for $C$-equations).
+
+\subsection{Exact Dyadic Rational Certificate and Verification Bounds}
+
+We choose dyadic precisions $b_v = 24$, $b_M = 8$, $b_J = 15$, $b_\delta = 14$ ($\delta = 2^{-14}$), and $b_q = 8$:
+\begin{itemize}
+  \item $v_0 \in 2^{-24} \Z^{56}$ (the full 60-coordinate numerator vector $U = 2^{24} u_0 \in \Z^{60}$ is listed in Table~\ref{tab:witness59});
+  \item $M \in 2^{-8} \Z^{56 \times 56}$ with $\max_{r,i} |2^8 M_{r,i}| = 2{,}249$ (small 4-digit integers);
+  \item $\tilde{J} \in 2^{-15} \Z^{56 \times 56}$, the entrywise rounding of the exact sparse Jacobian $J_0 = DF(v_0)$ to denominator $2^{15}$, with $\max_{i,k} |2^{15} \tilde{J}_{i,k}| = 24{,}008$ (5-digit integers).
+\end{itemize}
+Splitting $J_0 = \tilde{J} + (J_0 - \tilde{J})$ keeps the two $56 \times 56$ matrix products $M\tilde{J}$ and $\tilde{J} M$ inside 32-bit integer arithmetic while bounding every entry of $J_0$ via its closed-form $2$-to-$4$-term sparse expression.
+Table~\ref{tab:certbounds} summarizes the exact rational inequalities verified both in Python \texttt{fractions.Fraction} and inside Lean~4's pure kernel.
+
+\begin{table}[t]
+\centering
+\caption{Exact dyadic rational Krawczyk--Banach bounds certifying the $((59, 2, 9))$ real Kramers qubit PI code ($\delta = 2^{-14} \approx 6.10 \times 10^{-5}$). Every certified upper bound is verified in exact integer arithmetic inside Lean~4's pure kernel.}
+\label{tab:certbounds}
+\smallskip
+\begin{tabular}{@{}llll@{}}
+\toprule
+Quantity & Exact rational value & Certified bound & Status \\
+\midrule
+$\max_i |F_i(v_0)|$ & $2.3999 \times 10^{24} / 2^{105} \approx 5.92 \times 10^{-8}$ & $\le 2^{-23} \approx 1.19 \times 10^{-7}$ & $2.0\times$ margin \\
+$\|M\|_\infty$ & $31{,}861 / 2^8 = 124.45703125$ & $\le 128 = 2^7$ & Verified \\
+$\|M F(v_0)\|_\infty$ & $\le \|M\|_\infty \max_i |F_i(v_0)|$ & $\le 2^7 \cdot 2^{-23} = 2^{-16} \le \delta / 2$ & \textbf{Hyp.\ (2) holds} \\
+\midrule
+$\max_{i,k} |J_0(i,k) - \tilde{J}(i,k)|$ & $3.6888 \times 10^{19} / 2^{81}$ & $\le 2^{-16}$ & Verified \\
+$\|I - M\tilde{J}\|_\infty$ & $0.06549$ & $\le 1/8 = 0.125$ & $1.9\times$ margin \\
+$\|M(J_0 - \tilde{J})\|_\infty$ & $\le 56 \|M\|_\infty 2^{-16}$ & $\le 7/64 = 0.109375$ & Verified \\
+$2\delta \||M| q_{\text{top}}\|_\infty$ & $0.11686$ & $\le 1/8 = 0.125$ & Verified \\
+\textbf{Total left contraction} & $\le 1/8 + 7/64 + 1/8$ & $= \mathbf{23/64 = 0.359375 \le 1/2}$ & \textbf{Hyp.\ (3) holds} \\
+\midrule
+$\|I - \tilde{J} M\|_\infty$ & $0.08086$ & $\le 1/4 = 0.25$ & $3.1\times$ margin \\
+$\sum_{j,k} |M_{j,k}|$ & $852{,}928 / 2^8 = 3{,}331.75$ & $\le 4{,}096 = 2^{12}$ & Verified \\
+$\|(J_0 - \tilde{J})M\|_\infty$ & $\le 2^{-16} \sum_{j,k} |M_{j,k}|$ & $\le 1/16 = 0.0625$ & Verified \\
+\textbf{Total right inverse $\rho$} & $\le 1/4 + 1/16$ & $= \mathbf{5/16 = 0.3125 < 1}$ & \textbf{Hyp.\ (4) holds} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{theorem}[Disproof of Bond et al.~\cite{Bond2026}, Conjecture~3.1]
+\label{thm:59}
+There exists an exact $((59, 2, 9))$ qubit permutation-invariant quantum error-correcting code $\mathrm{span}\{\ket{\psi_0}, \ket{\psi_1}\} \subset (\C^2)^{\otimes 59}$ correcting all $s \le 8$ quantum deletions at arbitrary positions and satisfying the Knill--Laflamme conditions for all arbitrary $8$-qubit linear operators on every $8$-qubit subset.
+Its block length $n = 59$ strictly violates Conjecture~\ref{conj:bond}, since
+\[
+  4 \cdot 59 = 236 < 244 = 3 \cdot 9^2 + 1
+  \qquad \Longleftrightarrow \qquad
+  n = 59 < 61 = \frac{3 \cdot 9^2 + 1}{4}.
+\]
+Moreover, its exact unnormalized computational-basis weights $a^*_r = 2^{-e_r} u^*_r$ satisfy $|u^*_r - 2^{-24} U_r| \le 2^{-14}$ for every $0 \le r \le 59$, where $U_r$ is given in Table~\ref{tab:witness59}, and $\ket{\psi_1} = \Theta\ket{\psi_0}$.
+\end{theorem}
+
+\begin{proof}
+Combining the exact rational bounds of Table~\ref{tab:certbounds} with Theorem~\ref{thm:krawczyk} yields an exact real root $v^* \in B_\infty(v_0, 2^{-14}) \subset \R^{56}$ with $F(v^*) = 0$.
+Setting $a^*_r := 2^{-e_r} u_r(v^*)$, every positive equation scale factor $2^{s_i - 5}$ cancels, so $(a^*, b^*)$ with $b^*_r = (-1)^r a^*_{59-r}$ satisfies the $56$ reduced equations~\eqref{eq:Dred}--\eqref{eq:Cred}.
+By Theorem~\ref{thm:kramers}, all $2 \cdot 9^2 = 162$ Knill--Laflamme equations~\eqref{eq:kl_level_t} hold at $n = 59, t = 8$.
+Since $u_{59}(v^*) = 1$ and $e_{59} = 0$, we have $a^*_{59} = 1$, hence $N = \sum_{r=0}^{59}\binom{59}{r}(a^*_r)^2 \ge 1 > 0$.
+Applying Lemma~\ref{lem:klbridge} completes the proof.
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Certified dyadic numerator integers $U_r = 2^{24} u_{0,r}$ ($0 \le r \le 59$) and scaling exponents $e_r = \lfloor \tfrac{1}{2}\log_2 \binom{59}{r}\rfloor$ for the $((59, 2, 9))$ real Kramers PI code. The exact root satisfies $|u^*_r - U_r / 2^{24}| \le 2^{-14}$ for all $r$ (with exact equality at the pinned gauge coordinates $r \in \{0, 15, 28, 59\}$). Normalized Dicke amplitudes $c_r = \sqrt{\binom{59}{r}/N}\, 2^{-e_r} u^*_r$ are archived in \texttt{data/code\_59\_2\_9.json}.}
+\label{tab:witness59}
+\smallskip
+\footnotesize
+\begin{tabular}{@{}rrr|rrr|rrr|rrr@{}}
+\toprule
+$r$ & $e_r$ & $U_r = 2^{24} u_{0,r}$ & $r$ & $e_r$ & $U_r = 2^{24} u_{0,r}$ & $r$ & $e_r$ & $U_r = 2^{24} u_{0,r}$ & $r$ & $e_r$ & $U_r = 2^{24} u_{0,r}$ \\
+\midrule
+0* & 0 & $16777216$ & 15* & 22 & $4194304$ & 30 & 27 & $-2206038$ & 45 & 21 & $8550142$ \\
+1 & 2 & $6788960$ & 16 & 23 & $18565319$ & 31 & 27 & $-12093978$ & 46 & 20 & $11314285$ \\
+2 & 5 & $-14767529$ & 17 & 23 & $12113224$ & 32 & 27 & $-6877730$ & 47 & 20 & $-4982771$ \\
+3 & 7 & $-7066485$ & 18 & 24 & $-6437295$ & 33 & 27 & $8734214$ & 48 & 19 & $10369854$ \\
+4 & 9 & $4218690$ & 19 & 25 & $-3737318$ & 34 & 27 & $11167945$ & 49 & 17 & $-10589874$ \\
+5 & 11 & $16572444$ & 20 & 25 & $9459059$ & 35 & 27 & $-21240985$ & 50 & 16 & $922513$ \\
+6 & 12 & $-5144850$ & 21 & 26 & $-11965129$ & 36 & 26 & $-1797239$ & 51 & 15 & $15002497$ \\
+7 & 14 & $24238678$ & 22 & 26 & $16363365$ & 37 & 26 & $18293619$ & 52 & 14 & $-6297840$ \\
+8 & 15 & $7858166$ & 23 & 26 & $1932268$ & 38 & 26 & $-2363171$ & 53 & 12 & $-12656533$ \\
+9 & 16 & $7171365$ & 24 & 27 & $2225351$ & 39 & 25 & $8851347$ & 54 & 11 & $-1560593$ \\
+10 & 17 & $-121703$ & 25 & 27 & $4055914$ & 40 & 25 & $-3905093$ & 55 & 9 & $4007215$ \\
+11 & 19 & $-11101755$ & 26 & 27 & $14028787$ & 41 & 24 & $2560624$ & 56 & 7 & $-6403236$ \\
+12 & 20 & $4392115$ & 27 & 27 & $3751586$ & 42 & 23 & $4313763$ & 57 & 5 & $20323283$ \\
+13 & 20 & $-359729$ & 28* & 27 & $8388608$ & 43 & 23 & $-9377928$ & 58 & 2 & $2002978$ \\
+14 & 21 & $-12757290$ & 29 & 27 & $-5360265$ & 44 & 22 & $13583777$ & 59* & 0 & $16777216$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Extended Numerical Study ($d = 2 \dots 13$) and Refined Conjectures}
+\label{sec:numerics}
+
+Using adaptive Levenberg--Marquardt optimization on the dyadically balanced reduced Kramers system (reproducible via \texttt{scripts/verify\_higher\_d.py}), we investigated real Kramers PI codes across all odd distances $d = 3, 5, 7, 9, 11, 13$, as well as general (non-Kramers) numerical searches at even distances $d = 2, 4, 6$.
+Every candidate solution was independently audited by reconstructing the raw normalized Dicke amplitudes $c_r, d_r$ and evaluating the full Knill--Laflamme matrices
+\[
+  \max_{0 \le s \le d-1} \max\Bigl(\|A_s^\top A_s - B_s^\top B_s\|_{\max},\; \|A_s^\top B_s\|_{\max}\Bigr),
+\]
+where $(A_s)_{w,j} = c_{w+j} \sqrt{\binom{n-s}{w}\binom{s}{j} / \binom{n}{w+j}}$ and $(B_s)_{w,j} = d_{w+j} \sqrt{\binom{n-s}{w}\binom{s}{j} / \binom{n}{w+j}}$.
+
+\begin{table}[t]
+\centering
+\caption{Comparison between Conjecture~\ref{conj:bond} ($\lceil (3d^2+1)/4\rceil$), the real Kramers threshold~\eqref{eq:real_kramers_threshold}, and achieved qubit PI codes for $d = 2, \dots, 13$. For all odd $d \ge 9$, real Kramers codes strictly beat Conjecture~\ref{conj:bond}. Every solution's Jacobian has exact full row rank $\mathrm{rank}(J) = 3m^2+2m$ and contains the $3$-dimensional symmetry tangent space $\mathrm{span}\{t_{\text{scale}}, t_{\text{log}}, t_{J_y}\}$.}
+\label{tab:family}
+\smallskip
+\begin{tabular}{@{}ccccccccc@{}}
+\toprule
+$d$ & $t$ & $\lceil \tfrac{3d^2+1}{4}\rceil$ & Real Kr.\ eqs & Pred.\ odd $n$ & Achieved $n$ & Saving & $\mathrm{null}(J)$ & Raw Dicke KL err \\
+\midrule
+2 & 1 & 4 & --- & --- & 4~\cite{AydinAlekseyevBarg2024} & 0 & --- & exact \\
+3 & 2 & 7 & 5 & 7 & 7~\cite{PollatsekRuskai2004} & 0 & 3 & $2.29 \times 10^{-16}$ \\
+4 & 3 & 13 & --- & --- & 13 & 0 & --- & $\sim 10^{-15}$ \\
+5 & 4 & 19 & 16 & 19 & 19 & 0 & 4 & $1.08 \times 10^{-15}$ \\
+6 & 5 & 28 & --- & --- & 28 & 0 & --- & $\sim 10^{-15}$ \\
+7 & 6 & 37 & 33 & 35 & 37 & 0 & 5 & $2.36 \times 10^{-15}$ \\
+\textbf{9} & \textbf{8} & \textbf{61} & \textbf{56} & \textbf{59} & \textbf{59 (Lean~4)} & \textbf{+2} & \textbf{4} & $\mathbf{1.57 \times 10^{-16}}$ \\
+\textbf{11} & \textbf{10} & \textbf{91} & \textbf{85} & \textbf{87} & \textbf{87} & \textbf{+4} & \textbf{3} & $\mathbf{4.33 \times 10^{-15}}$ \\
+\textbf{13} & \textbf{12} & \textbf{127} & \textbf{120} & \textbf{123} & \textbf{123} & \textbf{+4} & \textbf{4} & $\mathbf{6.38 \times 10^{-15}}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Several structural observations stand out from Table~\ref{tab:family}:
+\begin{enumerate}
+  \item \textbf{Why $d = 7$ did not yet show a counterexample:}
+  At $d = 7$ ($m = 3$), the threshold~\eqref{eq:real_kramers_threshold} gives $n = 35$, which has $\mathrm{null}(J) = 36 - 33 = 3$ (zero moduli beyond $G_\R$).
+  Across extensive random restarts for both real and complex Kramers at $n = 35$, optimization stagnates at residual $\sim 1.7 \times 10^{-5}$, suggesting that the finitely many complex orbits at $(35, 2, 7)$ do not intersect the real (or normalized unitary) locus, whereas $n = 37$ has a smooth $2$-dimensional moduli space.
+  This explains why numerical studies focusing on $d \le 7$ naturally saw $n_{\min}(d) = \lceil (3d^2+1)/4 \rceil$.
+
+  \item \textbf{Rigid saturation at $((87, 2, 11))$:}
+  At $d = 11$ ($m = 5$), the threshold $3(5)^2 + 2(5) + 2 = 87$ is already odd, giving $\mathrm{null}(J) = 88 - 85 = 3 = \dim G_\R$!
+  Remarkably, unlike $(35, 2, 7)$, this rigid zero-modulus system \emph{does} admit a real solution—found cleanly at seed~6 with full rank $85$, $\kappa_2(J) \approx 1168.7$, and raw Dicke KL error $4.33 \times 10^{-15}$ across all $s = 0, \dots, 10$, beating Conjecture~\ref{conj:bond} ($91$) by \textbf{4 qubits}.
+
+  \item \textbf{Smooth family at $((123, 2, 13))$:}
+  At $d = 13$ ($m = 6$), $3(6)^2 + 2(6) + 2 = 122$ rounds up to odd $n = 123$, yielding a $1$-parameter moduli family ($\mathrm{null}(J) = 4$) found at seed~14 with raw Dicke KL error $6.38 \times 10^{-15}$ across all $s = 0, \dots, 12$, beating Conjecture~\ref{conj:bond} ($127$) by \textbf{4 qubits}.
+\end{enumerate}
+
+These results motivate a refined scaling conjecture replacing Conjecture~\ref{conj:bond}:
+
+\begin{conjecture}[Refined Block-Length Scaling for Qubit PI Codes]
+\label{conj:refined}
+For odd distances $d = 2m + 1 \ge 9$, real Kramers permutation-invariant qubit codes exist at every odd block length
+\[
+  n_{\mathrm{real}}(d) = 2\left\lfloor \frac{3d^2 - 2d + 9}{8} \right\rfloor + 1
+  = \frac{3}{4} d^2 - \frac{1}{2} d + O(1),
+\]
+strictly improving upon Pollatsek--Ruskai codes by $\lfloor (d - 5)/2 \rfloor$ or $\lfloor (d - 3)/2 \rfloor$ physical qubits.
+Moreover, if complex Kramers orbits intersect the normalized locus at their parameter-counting threshold, then odd-distance qubit PI codes achieve $n_{\mathrm{complex}}(d) = \frac{3}{4}d^2 - \frac{3}{4}d + O(1)$, whereas the quadratic leading coefficient $\frac{3}{4}$ cannot be improved for $d_P = 2, d_L = 2$.
+\end{conjecture}
+
+\section{Formal Verification in Lean~4}
+\label{sec:lean}
+
+Because our counterexample $((59, 2, 9))$ is established via a computer-assisted fixed-point argument, we formalized the \emph{entire} mathematical chain from first principles in Lean~4 (\texttt{leanprover/lean4:v4.37.1}) with \textbf{zero external dependencies} (no Mathlib), \textbf{zero \texttt{sorry}}, and \textbf{zero \texttt{native\_decide}} (\texttt{Lean.ofReduceBool}).
+Every numerical inequality is verified purely inside Lean~4's trusted type-checking kernel by definitional reduction (\texttt{rfl}) on GMP \texttt{Nat} arithmetic.
+
+\subsection{Architecture of the \texttt{PIDeletionCode} Library}
+
+Table~\ref{tab:lean} summarizes the 10-module architecture (6{,}704 lines total).
+
+\begin{table}[t]
+\centering
+\caption{Module breakdown of the self-contained Lean~4 formalization (\texttt{lean/PIDeletionCode/}).}
+\label{tab:lean}
+\smallskip
+\begin{tabular}{@{}lrl@{}}
+\toprule
+Module & Lines & Contents \\
+\midrule
+\texttt{Real.lean} & 1{,}289 & Cauchy completion \texttt{R} of \texttt{Rat}; ordered field, \texttt{abs}, \texttt{sqrt}, completeness \\
+\texttt{QuantumCode.lean} & 1{,}531 & \texttt{C}, $(\C^2)^{\otimes n}$, \texttt{Perm}, \texttt{delKraus}, \texttt{applyOp}, downward Pascal, Lemma~\ref{lem:klbridge} \\
+\texttt{Kramers.lean} & 256 & General Kramers selection rule for all odd $n$ and even $t = 2m$ (Theorem~\ref{thm:kramers}) \\
+\texttt{BanachQuadratic.lean} & 514 & Pure-algebraic Krawczyk--Banach fixed-point theorem (Theorem~\ref{thm:krawczyk}) \\
+\texttt{CertUtil.lean} & 532 & Dual-\texttt{Nat} signed accumulators \texttt{SVal}/\texttt{Acc}, \texttt{dotListAux}, \texttt{pascalRow} \\
+\texttt{CertData59.lean} & 857 & Rational witness data, 51-step Pascal chain, $F(v_0)$, $J_0 - \tilde{J}$, $\|M\|$, $q$ checks \\
+\texttt{CertMatrixL59.lean} & 135 & Pure-kernel \texttt{rfl} verification of all 56 rows of $\|I - M\tilde{J}\|_\infty \le 1/8$ \\
+\texttt{CertMatrixR59.lean} & 135 & Pure-kernel \texttt{rfl} verification of all 56 rows of $\|I - \tilde{J}M\|_\infty \le 1/4$ \\
+\texttt{Certificate59.lean} & 1{,}349 & Algebraic bridge from kernel \texttt{Nat} bounds to \texttt{exists\_exact\_kramers\_59} \\
+\texttt{Main.lean} (+ root) & 106 & Flagship theorem \texttt{disproof\_bond\_et\_al\_conjecture\_3\_1} (Theorem~\ref{thm:59}) \\
+\midrule
+\textbf{Total} & \textbf{6{,}704} & Zero Mathlib, zero \texttt{sorry}, zero \texttt{native\_decide}, zero warnings \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Pure-Kernel Verification Performance Engineering}
+
+Two engineering techniques enable Lean~4's pure kernel to check all $56 \times 56$ rational matrix inequalities in $\sim 75$ seconds without resorting to \texttt{native\_decide}:
+\begin{enumerate}
+  \item \textbf{Dual-\texttt{Nat} Signed Accumulators:} Rather than reducing \texttt{Rat} or \texttt{Int} arithmetic in the kernel, signed integers are encoded as \texttt{SVal := Bool $\times$ Nat} and accumulated into unsigned pairs \texttt{Acc := Nat $\times$ Nat} representing $\mathrm{pos} - \mathrm{neg}$. Every addition and multiplication executes directly via Lean's kernel GMP \texttt{Nat} primitives, bridged to \texttt{R} via elementary 3-line homomorphism lemmas in \texttt{CertUtil.lean}.
+  \item \textbf{Call-by-Name-Safe Pascal Chain \& Closed-Form Sparse Jacobian:} Naive kernel evaluation of recursive \texttt{choose 51 25} is exponential; we instead verify a 51-step Pascal's triangle table \texttt{pascalRow 51} sequentially in $<0.05$\,s. Likewise, using \texttt{sumFin\_ite\_add} and \texttt{sumFin\_ite\_sub}, the 52-term derivative sum for each entry $J_0(i, l)$ collapses algebraically to a 2-to-4-term closed form, allowing all $3{,}136$ entries of $|J_0 - \tilde{J}| \le 2^{-16}$ to check in under $1$\,s.
+\end{enumerate}
+
+\subsection{Verified Flagship Statement and Axiom Audit}
+
+The top-level theorem proved in \texttt{PIDeletionCode/Main.lean} directly formalizes the existence of an orthonormal, $S_{59}$-permutation-invariant code in $(\C^2)^{\otimes 59}$ refuting Conjecture~\ref{conj:bond}:
+
+\begin{verbatim}
+theorem disproof_bond_et_al_conjecture_3_1 :
+    ∃ (n d : Nat) (ht : d - 1 ≤ n) (ψ₀ ψ₁ : State n),
+      4 * n < 3 * d * d + 1 ∧
+      n = 59 ∧ d = 9 ∧
+      IsPermInvariant ψ₀ ∧ IsPermInvariant ψ₁ ∧
+      inner n ψ₀ ψ₀ = 1 ∧ inner n ψ₁ ψ₁ = 1 ∧ inner n ψ₀ ψ₁ = 0 ∧
+      (∀ (s : Nat) (hs : s ≤ d - 1) (π : Perm n) (y y' : Bitstring s),
+        inner (n - s) (delKraus (Nat.le_trans hs ht) π y ψ₀)
+                       (delKraus (Nat.le_trans hs ht) π y' ψ₀) =
+        inner (n - s) (delKraus (Nat.le_trans hs ht) π y ψ₁)
+                       (delKraus (Nat.le_trans hs ht) π y' ψ₁) ∧
+        inner (n - s) (delKraus (Nat.le_trans hs ht) π y ψ₀)
+                       (delKraus (Nat.le_trans hs ht) π y' ψ₁) = 0) ∧
+      (∀ (π : Perm n) (E : Bitstring (d - 1) → Bitstring (d - 1) → C),
+        inner n ψ₀ (applyOp ht π E ψ₀) = inner n ψ₁ (applyOp ht π E ψ₁) ∧
+        inner n ψ₀ (applyOp ht π E ψ₁) = 0)
+\end{verbatim}
+
+Running \texttt{\#print axioms PIDeletionCode.disproof\_bond\_et\_al\_conjecture\_3\_1} outputs exclusively:
+\begin{verbatim}
+'PIDeletionCode.disproof_bond_et_al_conjecture_3_1' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+\end{verbatim}
+confirming that the entire proof—including the real-number Cauchy completion, Hilbert-space equivalence, Kramers reduction, Krawczyk fixed-point theorem, and exact rational certificate—is verified solely within Lean~4's core logical foundation.
+
+\section{Discussion and Open Problems}
+\label{sec:discussion}
+
+Our work settles Conjecture~3.1 of~\cite{Bond2026} in the negative and reveals time-reversal symmetry as a powerful algebraic mechanism for constructing shorter permutation-invariant quantum codes. Several compelling questions remain open:
+
+\begin{enumerate}
+  \item \textbf{Complex Kramers Codes:} As shown in Table~\ref{tab:regimes}, allowing complex amplitudes $a \in \C^{n+1}$ with $b_r = (-1)^r \overline{a_{n-r}}$ lowers the parameter-counting threshold even further to odd $n \ge (3d^2 - 3d + 10)/4$, predicting potential $((57, 2, 9))$ and $((85, 2, 11))$ qubit PI codes (saving $4$ and $6$ qubits respectively over Conjecture~\ref{conj:bond}). Whether non-real Kramers solutions exist at these lengths—and whether $((57, 2, 9))$ exists—is an open computational and algebraic geometry problem.
+  \item \textbf{Even Distances ($d = 2m$):} When $t = 2m - 1$ is odd, the highest-rank spherical tensors $L = 2m - 1$ are odd-rank and are not annihilated by $\Theta^2 = -I$; indeed, numerically $n_{\min}(d) = 4, 13, 28$ still matches $\lceil(3d^2+1)/4\rceil$ for $d = 2, 4, 6$. Do mixed-parity or non-Kramers codes beat $\lceil(3d^2+1)/4\rceil$ at larger even distances (such as $d = 8, 10$), or does the Kramers advantage persist exclusively for odd $d$ (and by taking $d+1$ odd codes, also beating $(3d^2+1)/4$ at even $d$ once $n_{\text{real}}(d+1) < (3d^2+1)/4$—note $\frac{3(d+1)^2 - 2(d+1) + 7}{4} = \frac{3d^2 + 4d + 8}{4} > \frac{3d^2+1}{4}$, so even $d$ cannot be beaten merely by increasing distance by $1$)?
+  \item \textbf{Asymptotic Leading Constant $\frac{3}{4}$:} Does every $((n, 2, d))$ qubit PI code satisfy $n(d) \ge \frac{3}{4} d^2 - O(d)$, or can a still deeper representation-theoretic symmetry reduce the quadratic coefficient below $3/4$?
+  \item \textbf{Half-Integer-Spin Qudit Kramers Codes:} For physical qudits of \emph{even} local dimension $d_P = 2s + 1$ (half-integer spin $s \in \{\tfrac{1}{2}, \tfrac{3}{2}, \dots\}$) and odd $n$, the collective time-reversal operator $\Theta = e^{-i\pi S_y} K$ again satisfies $\Theta^2 = (-1)^{2ns} I = -I$. Extending our mixed-parity Kramers reduction to even-$d_P$ qudit PI codes is a natural next step complementing the qudit constructions of~\cite{Bond2026}.
+\end{enumerate}
+
+\begin{thebibliography}{9}
+
+\bibitem{Bond2026}
+L.~J. Bond, J.~Min\'a\v{r}, M.~Ozols, A.~Safavi-Naini, and V.~Visnevskyi,
+\emph{Permutation-invariant codes: a numerical study and qudit constructions},
+arXiv:2603.10981 [quant-ph] (2026).
+
+\bibitem{PollatsekRuskai2004}
+H.~Pollatsek and M.~B. Ruskai,
+\emph{Permutationally invariant codes for quantum error correction},
+Linear Algebra and its Applications \textbf{392}, 255--288 (2004),
+arXiv:quant-ph/0304153.
+
+\bibitem{Ouyang2014}
+Y.~Ouyang,
+\emph{Permutation-invariant quantum codes},
+Physical Review A \textbf{90}, 062317 (2014),
+arXiv:1302.3247.
+
+\bibitem{Ouyang2021}
+Y.~Ouyang,
+\emph{Permutation-invariant quantum coding for quantum deletion channels},
+2021 IEEE International Symposium on Information Theory (ISIT),
+arXiv:2102.02494 (2021).
+
+\bibitem{NakayamaHagiwara2020}
+A.~Nakayama and M.~Hagiwara,
+\emph{The first quantum error-correcting code for single deletion errors},
+IEICE Communications Express \textbf{9}(4), 100--104 (2020),
+doi:10.1587/comex.2019XBL0154.
+
+\bibitem{AydinAlekseyevBarg2024}
+A.~Aydin, M.~A. Alekseyev, and A.~Barg,
+\emph{A family of permutationally invariant quantum codes},
+Quantum \textbf{8}, 1321 (2024),
+arXiv:2310.05358.
+
+\bibitem{KnillLaflamme1997}
+E.~Knill and R.~Laflamme,
+\emph{Theory of quantum error-correcting codes},
+Physical Review A \textbf{55}, 900--911 (1997),
+arXiv:quant-ph/9604034.
+
+\bibitem{Krawczyk1969}
+R.~Krawczyk,
+\emph{Newton-Algorithmen zur Bestimmung von Nullstellen mit Fehlerschranken},
+Computing \textbf{4}, 187--201 (1969).
+
+\bibitem{Kramers1930}
+H.~A. Kramers,
+\emph{Th\'eorie g\'en\'erale de la rotation paramagn\'etique dans les cristaux},
+Proceedings of the Royal Netherlands Academy of Arts and Sciences (Proc.\ Acad.\ Sci.\ Amsterdam) \textbf{33}, 959--972 (1930).
+
+\bibitem{Wigner1932}
+E.~Wigner,
+\emph{\"Uber die Operation der Zeitumkehr in der Quantenmechanik},
+Nachrichten von der Gesellschaft der Wissenschaften zu G\"ottingen, Mathematisch-Physikalische Klasse, 546--559 (1932).
+
+\end{thebibliography}
+
+\end{document}

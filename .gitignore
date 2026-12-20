@@ -1,0 +1,23 @@
+# Lean 4 build artifacts
+lean/.lake/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.venv/
+
+# LaTeX build outputs
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+
+# OS / editor files
+.DS_Store
+*.swp
+*~

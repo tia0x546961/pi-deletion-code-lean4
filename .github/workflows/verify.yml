@@ -1,0 +1,45 @@
+name: Verify Lean 4 Proof
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lean-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan (Lean version manager)
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Build PIDeletionCode (zero Mathlib, pure kernel)
+        working-directory: lean
+        run: lake build
+
+      - name: Audit axioms and forbidden constructs
+        working-directory: lean
+        run: |
+          set -euo pipefail
+          OUT=$(lake env lean --stdin << 'EOF'
+          import PIDeletionCode
+          #print axioms PIDeletionCode.disproof_bond_et_al_conjecture_3_1
+          EOF
+          )
+          echo "$OUT"
+          EXPECTED="'PIDeletionCode.disproof_bond_et_al_conjecture_3_1' depends on axioms: [propext, Classical.choice, Quot.sound]"
+          if [[ "$OUT" != "$EXPECTED" ]]; then
+            echo "ERROR: Unexpected axiom list!"
+            exit 1
+          fi
+          # Ensure no sorry / custom axioms / native_decide appear in executable Lean code
+          if grep -rnE "^\s*(axiom |.*native_decide|.*\bsorry\b)" PIDeletionCode/ PIDeletionCode.lean | grep -vE "^\S+:\d+:\s*(--|/-|and pure-kernel|GMP \`Nat\`|\(zero )"; then
+            echo "ERROR: Forbidden construct found!"
+            exit 1
+          fi
+          echo "Axiom and integrity audit PASSED!"

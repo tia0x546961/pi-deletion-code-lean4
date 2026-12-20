@@ -1,0 +1,6 @@
+name = "PIDeletionCode"
+version = "0.1.0"
+defaultTargets = ["PIDeletionCode"]
+
+[[lean_lib]]
+name = "PIDeletionCode"
