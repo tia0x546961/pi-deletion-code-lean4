@@ -73,13 +73,13 @@ Bond, Min\'a\v{r}, Ozols, Safavi-Naini, and Visnevskyi (\texttt{arXiv:2603.10981
 and that Pollatsek--Ruskai (PR) codes saturate this bound.
 We \textbf{disprove} this conjecture.
 Our breakthrough exploits the \emph{Wigner time-reversal (Kramers doublet) selection rule} on an odd number of physical qubits $n$ with \emph{mixed-parity} Dicke support, taking $\ket{1_L} = \Theta\ket{0_L}$ where $\Theta = (iY)^{\otimes n} K$ satisfies $\Theta^2 = -I$.
-Because all even-rank spherical tensor operators vanish identically on any Kramers doublet, we prove that for every odd $n$ and every odd distance $d = 2m + 1$ ($t = 2m \le n$), the $2(2m+1)^2$ real Knill--Laflamme deletion equations collapse identically to exactly $3m^2 + 2m$ algebraically independent quadratic equations.
-By contrast, the $Z$-parity separation imposed by PR codes halves the variable count while discarding only the \emph{smaller} parity sector ($\tfrac{3}{2}m^2 + \tfrac{1}{2}m$ equations), leaving behind the \emph{larger} sector ($\tfrac{3}{2}m^2 + \tfrac{3}{2}m$ equations) and forcing $n \ge 3m^2 + 3m + 1 = (3d^2+1)/4$.
-Dropping $Z$-parity separation while retaining Kramers time-reversal saves $m - 2$ qubits asymptotically, predicting feasibility at odd $n \ge 3m^2 + 2m + 2 = (3d^2 - 2d + 7)/4$.
+Because all even-rank spherical tensor operators vanish identically on any Kramers doublet, we prove that for every odd $n$ and every odd distance $d = 2m + 1$ ($t = 2m \le n$), the $2(2m+1)^2$ real Knill--Laflamme deletion equations collapse identically to an equivalent reduced system of $3m^2 + 2m$ quadratic equations.
+By contrast, the $Z$-parity separation imposed by PR codes halves the variable count while discarding only the \emph{smaller} parity sector ($\tfrac{3}{2}m^2 + \tfrac{1}{2}m$ equations), leaving behind the \emph{larger} sector ($\tfrac{3}{2}m^2 + \tfrac{3}{2}m$ equations) and yielding a PR counting threshold of $n \ge 3m^2 + 3m + 1 = (3d^2+1)/4$.
+Dropping $Z$-parity separation while retaining Kramers time-reversal reduces the heuristic parameter-counting threshold (modulo the $3$-dimensional continuous symmetry group $\R_{>0} \times \SO(2)^2$) to odd $n \ge 3m^2 + 2m + 2 = (3d^2 - 2d + 7)/4$, suggesting an asymptotic $\Theta(d)$ qubit saving relative to PR codes.
 
 Concretely, at $d = 9$ ($t = 8$ deletions), where the conjectured bound is $n(9) \ge 61$, we construct an explicit real Kramers $((59, 2, 9))$ qubit PI code ($n = 59 < 61$, violating $d \le \sqrt{12n-3}/3 \approx 8.8506$).
-Using a pure-algebraic Krawczyk--Banach fixed-point certification over exact dyadic rationals, we rigorously prove the exact existence of this $((59, 2, 9))$ code and formalize the entire proof from first principles directly in $(\C^2)^{\otimes 59}$ in Lean~4 (6{,}704 lines, zero external libraries, zero \texttt{sorry}, zero \texttt{native\_decide}, depending solely on standard axioms \texttt{[propext, Classical.choice, Quot.sound]}).
-We further report high-precision numerical counterexamples $((87, 2, 11))$ ($87 < 91$, a rigid zero-modulus orbit saving $4$ qubits) and $((123, 2, 13))$ ($123 < 127$, saving $4$ qubits), and formulate refined scaling conjectures for real and complex Kramers PI codes.
+Using a pure-algebraic Krawczyk--Banach fixed-point certification over exact dyadic rationals, we rigorously prove the exact existence of this $((59, 2, 9))$ code (and full Jacobian row rank $56$ at the certified witness) and formalize the entire proof from first principles directly in $(\C^2)^{\otimes 59}$ in Lean~4 (6{,}704 lines, zero external libraries, zero \texttt{sorry}, zero \texttt{native\_decide}, depending solely on standard axioms \texttt{[propext, Classical.choice, Quot.sound]}).
+Beyond our sole rigorously certified counterexample $((59, 2, 9))$, we also report uncertified high-precision numerical candidates at $((87, 2, 11))$ ($87 < 91$, raw Dicke Knill--Laflamme residual $\approx 4.3 \times 10^{-15}$) and $((123, 2, 13))$ ($123 < 127$, residual $\approx 6.4 \times 10^{-15}$), motivating refined scaling conjectures for real and complex Kramers PI codes.
 \end{abstract}
 
 \tableofcontents
@@ -116,19 +116,21 @@ In this paper, we refute Conjecture~\ref{conj:bond} both conceptually and with a
 \begin{enumerate}
   \item \textbf{Kramers Selection Rule and Parity Asymmetry (Section~\ref{sec:kramers}, Theorem~\ref{thm:kramers}).}
   For any \emph{odd} block length $n$ and any \emph{even} deletion threshold $t = 2m \le n$ (odd distance $d = 2m + 1$), enforcing the Wigner time-reversal (Kramers doublet) ansatz $\ket{1_L} = \Theta\ket{0_L}$ ($b_r = (-1)^r \overline{a_{n-r}}$) with \emph{mixed-parity} Dicke support identically annihilates all even-rank spherical tensor Knill--Laflamme conditions.
-  For real amplitudes $a \in \R^{n+1}$, all $2(2m+1)^2$ Knill--Laflamme equations collapse to exactly $3m^2 + 2m$ algebraically independent quadratic equations (and $6m^2 + 3m$ real equations for complex $a \in \C^{n+1}$).
-  We prove that Pollatsek--Ruskai's $Z$-parity restriction splits these $3m^2 + 2m$ equations asymmetrically into a discarded sector of size $\tfrac{3}{2}m^2 + \tfrac{1}{2}m$ and a surviving sector of size $\tfrac{3}{2}m^2 + \tfrac{3}{2}m$, explaining simultaneously why PR codes stall at $n = 3m^2 + 3m + 1 = (3d^2+1)/4$ and why lifting $Z$-parity separation beats Conjecture~\ref{conj:bond} linearly in $d$, predicting real Kramers solutions at odd $n \ge 3m^2 + 2m + 2 = (3d^2 - 2d + 7)/4$.
+  For real amplitudes $a \in \R^{n+1}$, we rigorously prove that all $2(2m+1)^2$ Knill--Laflamme equations are equivalent to a reduced system of $3m^2 + 2m$ quadratic equations (and $6m^2 + 3m$ reduced real equations for complex $a \in \C^{n+1}$).
+  We further show that Pollatsek--Ruskai's $Z$-parity restriction splits these $3m^2 + 2m$ reduced equations asymmetrically into a discarded sector of size $\tfrac{3}{2}m^2 + \tfrac{1}{2}m$ and a surviving sector of size $\tfrac{3}{2}m^2 + \tfrac{3}{2}m$, explaining why PR parameter counting stalls at $n = 3m^2 + 3m + 1 = (3d^2+1)/4$, whereas heuristic dimension counting for mixed-parity real Kramers doublets suggests a lower threshold at odd $n \ge 3m^2 + 2m + 2 = (3d^2 - 2d + 7)/4$.
 
-  \item \textbf{Exact Counterexample $((59, 2, 9))$ via Pure-Algebraic Krawczyk Certification (Section~\ref{sec:cert59}, Theorem~\ref{thm:59}).}
-  At $d = 9$ ($m = 4$, $t = 8$ deletions), Conjecture~\ref{conj:bond} predicts $n(9) \ge 61$.
-  We construct a well-conditioned real Kramers $((59, 2, 9))$ qubit PI code ($n = 59 < 61$; $4 \cdot 59 = 236 < 244 = 3 \cdot 9^2 + 1$; $d = 9 > \sqrt{12\cdot 59 - 3}/3 \approx 8.8506$) and prove its exact existence over $\R$ via an exact rational Krawczyk--Banach fixed-point theorem requiring no calculus or determinant theory.
+  \item \textbf{Exact Certified Counterexample $((59, 2, 9))$ (Section~\ref{sec:cert59}, Theorem~\ref{thm:59}).}
+  At $d = 9$ ($m = 4$, $t = 8$ deletions), Conjecture~\ref{conj:bond} asserts $n(9) \ge 61$.
+  We construct a well-conditioned real Kramers $((59, 2, 9))$ qubit PI code ($n = 59 < 61$; $4 \cdot 59 = 236 < 244 = 3 \cdot 9^2 + 1$; $d = 9 > \sqrt{12\cdot 59 - 3}/3 \approx 8.8506$) and rigorously prove its exact existence over $\R$ via an exact rational Krawczyk--Banach fixed-point theorem requiring no calculus or determinant theory.
+  In particular, the certified right-inverse bound $\|I - J_0 M\|_\infty \le 5/16 < 1$ also proves rigorously that the $56$ reduced equations have full Jacobian row rank $56$ at the witness $v_0$.
 
   \item \textbf{Complete First-Principles Lean~4 Formalization (Section~\ref{sec:lean}).}
   We formalize the entire proof from scratch in Lean~4 (\texttt{v4.37.1}, 6{,}704 lines across 10 modules, zero Mathlib dependencies): Cauchy-sequence real numbers $\R$, complex numbers $\C$, the full $2^n$-dimensional Hilbert space $(\C^2)^{\otimes n}$, arbitrary-position deletion Kraus operators and arbitrary $t$-qubit operators, the general Kramers reduction theorem, the pure-algebraic Krawczyk--Banach theorem, and pure-kernel \texttt{Nat} verification of the $((59, 2, 9))$ certificate.
   The flagship theorem \texttt{PIDeletionCode.disproof\_bond\_et\_al\_conjecture\_3\_1} builds with zero \texttt{sorry}, zero \texttt{native\_decide}, and depends solely on Lean's three standard logical axioms \texttt{[propext, Classical.choice, Quot.sound]}.
 
-  \item \textbf{Extended Numerical Family up to $d = 13$ and Refined Conjectures (Section~\ref{sec:numerics}).}
-  We numerically construct real Kramers codes for all odd $d \le 13$, including $((87, 2, 11))$ ($87 < 91$, saving $4$ qubits and saturating the rigid zero-modulus bound $3m^2 + 2m + 2 = 87$) and $((123, 2, 13))$ ($123 < 127$, saving $4$ qubits), each verified directly on the raw Dicke Knill--Laflamme matrices across all $s = 0, \dots, d-1$ to machine precision $\lesssim 6.4 \times 10^{-15}$.
+  \item \textbf{Extended Numerical Evidence up to $d = 13$ and Refined Conjectures (Section~\ref{sec:numerics}).}
+  Beyond our rigorously certified $((59, 2, 9))$ counterexample, we report uncertified floating-point numerical candidates for odd $d \le 13$, including $((87, 2, 11))$ ($87 < 91$, matching the heuristic threshold $3m^2 + 2m + 2 = 87$) and $((123, 2, 13))$ ($123 < 127$), each achieving raw Dicke Knill--Laflamme residuals $\lesssim 6.4 \times 10^{-15}$ across all $s = 0, \dots, d-1$.
+  We clearly distinguish these uncertified numerical candidates from rigorously proved codes and formulate refined scaling conjectures for higher distances.
 \end{enumerate}
 
 \section{Exact Polynomial Formulation of Qubit PI Deletion Codes}
@@ -311,15 +313,16 @@ Finally, the counts are $\sum_{s=0}^{2m-1} \lfloor \tfrac{s}{2} + 1 \rfloor = m(
 \begin{remark}[Complex Kramers Doublets]
 If $a \in \C^{n+1}$ and $b_r = (-1)^r \overline{a_{n-r}}$, the exact same index reversal yields $D_{k,j} = \overline{D_{j,k}}$, $D_{t-j, t-k} = -(-1)^{j+k}\overline{D_{j,k}}$, and $C_{t-k, t-j} = -(-1)^{j+k} C_{j,k}$ (note no conjugation on $C$).
 Again all anti-diagonal equations $j + k = 2m$ vanish identically.
-The surviving independent real equations consist of $m$ real equations ($D_{j,j}$, $j < m$), $m^2$ complex equations ($D_{j,k}$, $j < k$, $j + k < 2m$), and $m(2m+1)$ complex equations ($C_{j,k}$, $j + k < 2m$), totaling $m + 2m^2 + 2m(2m+1) = 6m^2 + 3m$ real equations---matching $3 \sum_{r=0}^{m-1} (2(2r+1)+1) = 3(2m^2+m)$ odd-rank spherical tensor conditions.
+The surviving reduced real equations consist of $m$ real equations ($D_{j,j}$, $j < m$), $m^2$ complex equations ($D_{j,k}$, $j < k$, $j + k < 2m$), and $m(2m+1)$ complex equations ($C_{j,k}$, $j + k < 2m$), totaling $m + 2m^2 + 2m(2m+1) = 6m^2 + 3m$ reduced real equations---matching $3 \sum_{r=0}^{m-1} (2(2r+1)+1) = 3(2m^2+m)$ odd-rank spherical tensor conditions.
 \end{remark}
 
-\subsection{Continuous Symmetries and the Parity-Asymmetry Mechanism}
+\subsection{Continuous Symmetries, Parity Asymmetry, and Heuristic Parameter Counting}
 \label{sec:counting}
 
-Theorem~\ref{thm:kramers} completely explains \emph{both} why Pollatsek--Ruskai codes obey $n(d) = (3d^2+1)/4$ \emph{and} why Conjecture~\ref{conj:bond} fails once $Z$-parity separation is lifted:
+Theorem~\ref{thm:kramers} rigorously establishes an exact equivalence between the full Knill--Laflamme system and $3m^2 + 2m$ reduced equations.
+Combining this exact reduction with a heuristic dimension count explains both why Pollatsek--Ruskai parameter counting lands on $n(d) = (3d^2+1)/4$ and why lifting $Z$-parity separation opens room for shorter codes:
 
-\paragraph{1. Continuous Symmetries of Real Kramers Codes.}
+\paragraph{1. Continuous Symmetries and Heuristic Counting for Real Kramers Codes.}
 On the parameter space $\R^{n+1}$ of real computational-basis weights $a$, the solution variety of~\eqref{eq:Dred}--\eqref{eq:Cred} is invariant under a 3-dimensional Lie group
 \[
   G_{\R} = \R_{>0} \times \SO(2)_{\text{logical}} \times \SO(2)_{J_y},
@@ -333,7 +336,7 @@ whose infinitesimal generators at a point $a \in \R^{n+1}$ are:
   (t_{J_y})_r &= \tfrac{1}{2}\bigl(r\, a_{r-1} - (n - r)\, a_{r+1}\bigr),
 \end{align*}
 where $t_{\text{log}}$ rotates $(\ket{0_L}, \ket{1_L})$ within $\SO(2)_{\text{logical}}$ (preserving $\ket{1_L} = \Theta\ket{0_L}$) and $t_{J_y}$ generates the real collective spin rotation $e^{i\theta J_y}$ (which commutes with $\Theta$).
-Since $3m^2 + 2m$ equations are generically independent and $G_{\R}$ acts freely on generic solutions (verified numerically in Section~\ref{sec:numerics} with $\mathrm{rank}(J) = 3m^2 + 2m$ and $\ker(J) \supseteq \mathrm{span}\{t_{\text{scale}}, t_{\text{log}}, t_{J_y}\}$), existence of a real Kramers orbit requires
+If the $3m^2 + 2m$ reduced equations have full Jacobian row rank and $G_{\R}$ acts freely on a regular solution orbit, then dimension counting gives the heuristic feasibility threshold
 \begin{equation}
 \label{eq:real_kramers_threshold}
   n + 1 \ge (3m^2 + 2m) + 3
@@ -342,34 +345,44 @@ Since $3m^2 + 2m$ equations are generically independent and $G_{\R}$ acts freely
   \qquad n \text{ odd}.
 \end{equation}
 
-\paragraph{2. Why Pollatsek--Ruskai Codes Stall at $(3d^2 + 1)/4$.}
+\begin{remark}[Reduction vs.\ Algebraic Independence and Existence]
+\label{rem:counting_caveat}
+We explicitly separate our proved theorems from the dimension-counting heuristic~\eqref{eq:real_kramers_threshold}:
+\begin{enumerate}
+  \item \emph{Algebraic independence:} Theorem~\ref{thm:kramers} proves equivalence of the full system to $3m^2 + 2m$ reduced polynomials, not their algebraic independence for arbitrary $m$. Establishing algebraic independence requires showing that the Jacobian attains full row rank $3m^2 + 2m$ at some point. For $m = 4, n = 59$, our certified right-inverse bound $\|I - J_0 M\|_\infty \le 5/16 < 1$ (Section~\ref{sec:cert59}) rigorously proves full row rank $56$; for $d \in \{3, 5, 7, 11, 13\}$, numerical singular-value decompositions in Section~\ref{sec:numerics} indicate full row rank $3m^2 + 2m$ at candidate points.
+  \item \emph{Non-sufficiency of variable counting:} Having more variables than equations ($n + 1 \ge (3m^2 + 2m) + 3$) does \emph{not} guarantee the existence of a valid real code: real algebraic varieties of nonnegative expected dimension can still be empty over $\R$, encounter rank drops, or fail normalization/non-degeneracy ($N > 0$). Indeed, as noted in Section~\ref{sec:numerics}, at $d = 7, n = 35$ the heuristic bound~\eqref{eq:real_kramers_threshold} is satisfied yet no real solution is found numerically.
+\end{enumerate}
+Accordingly,~\eqref{eq:real_kramers_threshold} is a heuristic prediction (formalized as Conjecture~\ref{conj:refined} for general odd $d \ge 9$), whereas exact existence in this paper is rigorously proved for the specific counterexample $((59, 2, 9))$ in Theorem~\ref{thm:59}.
+\end{remark}
+
+\paragraph{2. Why Pollatsek--Ruskai Parameter Counting Stalls at $(3d^2 + 1)/4$.}
 In the PR ansatz on odd $n$, one imposes $Z$-parity separation: $a_r = 0$ for all odd $r$, so $b_r = (-1)^r a_{n-r} = -a_{n-r}$ is supported exclusively on odd $r$.
 This breaks $\SO(2)_{\text{logical}}$ and $\SO(2)_{J_y}$ (leaving only $\R_{>0}$ scaling), halves the number of real parameters from $n + 1$ to $\frac{n+1}{2}$, and forces every equation in~\eqref{eq:Dred} with $j+k$ \emph{odd} and every equation in~\eqref{eq:Cred} with $j+k$ \emph{even} to vanish identically.
-Crucially, however, this partition of the $3m^2 + 2m$ Kramers equations is \emph{asymmetric}:
+Crucially, however, this partition of the $3m^2 + 2m$ reduced Kramers equations is \emph{asymmetric}:
 \begin{align*}
   \text{PR-killed sector } (D_{j+k\text{ odd}},\; C_{j+k\text{ even}}): &\quad \frac{m(m+1)}{2} + m^2 = \frac{3}{2}m^2 + \frac{1}{2}m, \\
   \text{PR-active sector } (D_{j+k\text{ even}},\; C_{j+k\text{ odd}}): &\quad \frac{m(m+1)}{2} + m(m+1) = \frac{3}{2}m^2 + \frac{3}{2}m.
 \end{align*}
-Because $Z$-parity separation discards the \emph{smaller} sector and retains the \emph{larger} sector, the PR feasibility threshold is
+Because $Z$-parity separation discards the \emph{smaller} sector and retains the \emph{larger} sector, the PR heuristic counting threshold is
 \[
   \frac{n + 1}{2} - 1 \ge \frac{3}{2}m(m+1)
   \quad \Longleftrightarrow \quad
   n \ge 3m^2 + 3m + 1 = \frac{3d^2 + 1}{4},
 \]
-recovering Conjecture~\ref{conj:bond} identically.
-Lifting $Z$-parity separation doubles the variable space while adding fewer than twice the equations, yielding a net saving of $m - 2$ qubits (up to rounding to odd $n$) relative to PR codes.
-Table~\ref{tab:regimes} summarizes all four regimes.
+recovering the formula of Conjecture~\ref{conj:bond}.
+Lifting $Z$-parity separation doubles the variable space while adding fewer than twice the reduced equations, lowering the heuristic threshold by $m - 2$ qubits (up to rounding to odd $n$) relative to PR codes.
+Table~\ref{tab:regimes} summarizes the heuristic parameter-vs-equation balance across all four regimes.
 
 \begin{table}[t]
 \centering
-\caption{Exact parameter-vs-equation balance across four qubit PI code ans\"atze for odd distance $d = 2m + 1$ ($t = 2m$ deletions). Generic complex counting and PR $Z$-parity counting both suggest $n \ge (3d^2+1)/4$, whereas mixed-parity Kramers doublets save $\Theta(d)$ physical qubits.}
+\caption{Heuristic parameter-vs-equation balance across four qubit PI code ans\"atze for odd distance $d = 2m + 1$ ($t = 2m$ deletions). The rightmost column records the dimension-counting prediction obtained assuming full Jacobian row rank and free symmetry orbits; it is a heuristic guide rather than a general existence or impossibility theorem.}
 \label{tab:regimes}
 \smallskip
 \small
 \setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
-Ansatz ($d = 2m + 1$) & Real vars & Symmetries & Indep.\ real eqs & Threshold $n$ \\
+Ansatz ($d = 2m + 1$) & Real vars & Symmetries & Reduced real eqs & Counting pred.\ $n$ \\
 \midrule
 Generic complex PI & $4n + 4$ & $\mathrm{GL}(2,\C) \times \SU(2)$ ($11$) & $12m^2 + 12m$ & $\ge \tfrac{3d^2+4}{4}$ \\
 Pollatsek--Ruskai ($Z$-split) & $\tfrac{n+1}{2}$ & $\R_{>0}$ ($1$) & $\tfrac{3}{2}m^2 + \tfrac{3}{2}m$ & $\ge \tfrac{3d^2+1}{4}$ \\
@@ -383,7 +396,8 @@ Pollatsek--Ruskai ($Z$-split) & $\tfrac{n+1}{2}$ & $\R_{>0}$ ($1$) & $\tfrac{3}{
 \label{sec:cert59}
 
 At $d = 9$ ($m = 4$, $t = 8$ deletions), Conjecture~\ref{conj:bond} asserts $n(9) \ge (3 \cdot 9^2 + 1)/4 = 61$.
-Equation~\eqref{eq:real_kramers_threshold} gives $3(4)^2 + 2(4) + 2 = 58$, whose smallest odd integer is $n = 59 < 61$, leaving $60 - 56 = 4$ nullspace dimensions ($3$ symmetry dimensions plus $1$ genuine code modulus).
+The heuristic threshold~\eqref{eq:real_kramers_threshold} gives $3(4)^2 + 2(4) + 2 = 58$, whose smallest odd integer is $n = 59 < 61$, suggesting a $60 - 56 = 4$-dimensional solution manifold ($3$ symmetry dimensions plus $1$ code modulus).
+We now turn this heuristic expectation into a completely rigorous proof of exact existence for $((59, 2, 9))$.
 
 \subsection{Dyadic Rescaling and Gauge Fixing}
 
@@ -512,6 +526,7 @@ Moreover, its exact unnormalized computational-basis weights $a^*_r = 2^{-e_r} u
 Combining the exact rational bounds of Table~\ref{tab:certbounds} with Theorem~\ref{thm:krawczyk} yields an exact real root $v^* \in B_\infty(v_0, 2^{-14}) \subset \R^{56}$ with $F(v^*) = 0$.
 Setting $a^*_r := 2^{-e_r} u_r(v^*)$, every positive equation scale factor $2^{s_i - 5}$ cancels, so $(a^*, b^*)$ with $b^*_r = (-1)^r a^*_{59-r}$ satisfies the $56$ reduced equations~\eqref{eq:Dred}--\eqref{eq:Cred}.
 By Theorem~\ref{thm:kramers}, all $2 \cdot 9^2 = 162$ Knill--Laflamme equations~\eqref{eq:kl_level_t} hold at $n = 59, t = 8$.
+(Moreover, since $\|I - J_0 M\|_\infty \le 5/16 < 1$, the matrix $J_0 M$ is invertible, so the $56 \times 56$ sub-Jacobian $J_0$ has full rank $56$, rigorously certifying algebraic independence of the $56$ reduced equations at $n = 59, d = 9$.)
 Since $u_{59}(v^*) = 1$ and $e_{59} = 0$, we have $a^*_{59} = 1$, hence $N = \sum_{r=0}^{59}\binom{59}{r}(a^*_r)^2 \ge 1 > 0$.
 Applying Lemma~\ref{lem:klbridge} completes the proof.
 \end{proof}
@@ -548,53 +563,56 @@ $r$ & $e_r$ & $U_r = 2^{24} u_{0,r}$ & $r$ & $e_r$ & $U_r = 2^{24} u_{0,r}$ & $r
 \section{Extended Numerical Study ($d = 2 \dots 13$) and Refined Conjectures}
 \label{sec:numerics}
 
-Using adaptive Levenberg--Marquardt optimization on the dyadically balanced reduced Kramers system (reproducible via \texttt{scripts/verify\_higher\_d.py}), we investigated real Kramers PI codes across all odd distances $d = 3, 5, 7, 9, 11, 13$, as well as general (non-Kramers) numerical searches at even distances $d = 2, 4, 6$.
-Every candidate solution was independently audited by reconstructing the raw normalized Dicke amplitudes $c_r, d_r$ and evaluating the full Knill--Laflamme matrices
+Using adaptive Levenberg--Marquardt optimization on the dyadically balanced reduced Kramers system (reproducible via \texttt{scripts/verify\_higher\_d.py}), we searched for real Kramers PI code candidates across all odd distances $d = 3, 5, 7, 9, 11, 13$, as well as general (non-Kramers) numerical candidates at even distances $d = 2, 4, 6$.
+Every numerical candidate was checked by reconstructing the raw normalized Dicke amplitudes $c_r, d_r$ and evaluating the full Knill--Laflamme matrices
 \[
   \max_{0 \le s \le d-1} \max\Bigl(\|A_s^\top A_s - B_s^\top B_s\|_{\max},\; \|A_s^\top B_s\|_{\max}\Bigr),
 \]
 where $(A_s)_{w,j} = c_{w+j} \sqrt{\binom{n-s}{w}\binom{s}{j} / \binom{n}{w+j}}$ and $(B_s)_{w,j} = d_{w+j} \sqrt{\binom{n-s}{w}\binom{s}{j} / \binom{n}{w+j}}$.
 
+We emphasize a strict distinction between numerical evidence and mathematical proof: small double-precision residuals ($\sim 10^{-15}$) are compelling empirical evidence, but do \emph{not} prove the existence of an exact root.
+In this paper, $((59, 2, 9))$ is the \textbf{sole rigorously certified and Lean-verified counterexample} to Conjecture~\ref{conj:bond}; all higher-distance points below---including $((87, 2, 11))$ and $((123, 2, 13))$---are uncertified \emph{numerical candidates}.
+
 \begin{table}[t]
 \centering
-\caption{Comparison between Conjecture~\ref{conj:bond} ($\lceil (3d^2+1)/4\rceil$), the real Kramers threshold~\eqref{eq:real_kramers_threshold}, and achieved qubit PI codes for $d = 2, \dots, 13$. For all odd $d \ge 9$, real Kramers codes strictly beat Conjecture~\ref{conj:bond}. Every solution's Jacobian has exact full row rank $\mathrm{rank}(J) = 3m^2+2m$ and contains the $3$-dimensional symmetry tangent space $\mathrm{span}\{t_{\text{scale}}, t_{\text{log}}, t_{J_y}\}$.}
+\caption{Comparison between Conjecture~\ref{conj:bond} ($\lceil (3d^2+1)/4\rceil$), the heuristic real Kramers counting threshold~\eqref{eq:real_kramers_threshold}, proved exact codes, and uncertified numerical candidates for $d = 2, \dots, 13$ (with $\Delta n := n - \lceil (3d^2+1)/4\rceil$). Only $n = 4$~\cite{AydinAlekseyevBarg2024}, $n = 7$~\cite{PollatsekRuskai2004}, and $n = 59$ (Theorem~\ref{thm:59}, certified in Lean~4) are rigorously proved exact codes in this table; all remaining entries (including $((87, 2, 11))$ and $((123, 2, 13))$) are uncertified floating-point numerical candidates. At every odd-$d$ candidate, numerical SVD observes full row rank $3m^2+2m$ (rigorously proved at $n = 59$) and $\ker(J) \supseteq \mathrm{span}\{t_{\text{scale}}, t_{\text{log}}, t_{J_y}\}$.}
 \label{tab:family}
 \smallskip
 \small
-\setlength{\tabcolsep}{3.8pt}
+\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{@{}ccccccccc@{}}
 \toprule
-$d$ & $t$ & $\lceil \tfrac{3d^2+1}{4}\rceil$ & Real Kr.\ eqs & Pred.\ odd $n$ & Achieved $n$ & Saving & $\mathrm{null}(J)$ & Raw Dicke KL err \\
+$d$ & $t$ & $\lceil \tfrac{3d^2+1}{4}\rceil$ & Red.\ eqs & Pred.\ $n$ & Found $n$ (Status) & $\Delta n$ & $\mathrm{null}(J)$ & Raw Dicke KL err \\
 \midrule
-2 & 1 & 4 & --- & --- & 4~\cite{AydinAlekseyevBarg2024} & 0 & --- & exact \\
-3 & 2 & 7 & 5 & 7 & 7~\cite{PollatsekRuskai2004} & 0 & 3 & $2.29 \times 10^{-16}$ \\
-4 & 3 & 13 & --- & --- & 13 & 0 & --- & $\sim 10^{-15}$ \\
-5 & 4 & 19 & 16 & 19 & 19 & 0 & 4 & $1.08 \times 10^{-15}$ \\
-6 & 5 & 28 & --- & --- & 28 & 0 & --- & $\sim 10^{-15}$ \\
-7 & 6 & 37 & 33 & 35 & 37 & 0 & 5 & $2.36 \times 10^{-15}$ \\
-\textbf{9} & \textbf{8} & \textbf{61} & \textbf{56} & \textbf{59} & \textbf{59 (Lean~4)} & \textbf{+2} & \textbf{4} & $\mathbf{1.57 \times 10^{-16}}$ \\
-\textbf{11} & \textbf{10} & \textbf{91} & \textbf{85} & \textbf{87} & \textbf{87} & \textbf{+4} & \textbf{3} & $\mathbf{4.33 \times 10^{-15}}$ \\
-\textbf{13} & \textbf{12} & \textbf{127} & \textbf{120} & \textbf{123} & \textbf{123} & \textbf{+4} & \textbf{4} & $\mathbf{6.38 \times 10^{-15}}$ \\
+2 & 1 & 4 & --- & --- & 4 (exact)~\cite{AydinAlekseyevBarg2024} & 0 & --- & exact \\
+3 & 2 & 7 & 5 & 7 & 7 (exact)~\cite{PollatsekRuskai2004} & 0 & 3 & $2.29 \times 10^{-16}$ \\
+4 & 3 & 13 & --- & --- & 13 (num.) & 0 & --- & $\sim 10^{-15}$ \\
+5 & 4 & 19 & 16 & 19 & 19 (num.) & 0 & 4 & $1.08 \times 10^{-15}$ \\
+6 & 5 & 28 & --- & --- & 28 (num.) & 0 & --- & $\sim 10^{-15}$ \\
+7 & 6 & 37 & 33 & 35 & 37 (num.) & 0 & 5 & $2.36 \times 10^{-15}$ \\
+\textbf{9} & \textbf{8} & \textbf{61} & \textbf{56} & \textbf{59} & \textbf{59 (certified, Lean~4)} & \textbf{$-2$} & \textbf{4} & $\mathbf{1.57 \times 10^{-16}}$ \\
+11 & 10 & 91 & 85 & 87 & 87 (num.\ cand.) & $-4$ & 3 & $4.33 \times 10^{-15}$ \\
+13 & 12 & 127 & 120 & 123 & 123 (num.\ cand.) & $-4$ & 4 & $6.38 \times 10^{-15}$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Several structural observations stand out from Table~\ref{tab:family}:
+Several structural observations emerge from Table~\ref{tab:family}:
 \begin{enumerate}
   \item \textbf{Why $d = 7$ did not yet show a counterexample:}
-  At $d = 7$ ($m = 3$), the threshold~\eqref{eq:real_kramers_threshold} gives $n = 35$, which has $\mathrm{null}(J) = 36 - 33 = 3$ (zero moduli beyond $G_\R$).
-  Across extensive random restarts for both real and complex Kramers at $n = 35$, optimization stagnates at residual $\sim 1.7 \times 10^{-5}$, suggesting that the finitely many complex orbits at $(35, 2, 7)$ do not intersect the real (or normalized unitary) locus, whereas $n = 37$ has a smooth $2$-dimensional moduli space.
-  This explains why numerical studies focusing on $d \le 7$ naturally saw $n_{\min}(d) = \lceil (3d^2+1)/4 \rceil$.
+  At $d = 7$ ($m = 3$), the heuristic threshold~\eqref{eq:real_kramers_threshold} gives $n = 35$, which has expected nullity $36 - 33 = 3$ (zero moduli beyond $G_\R$).
+  Across extensive random restarts for both real and complex Kramers at $n = 35$, optimization stagnates at residual $\sim 1.7 \times 10^{-5}$.
+  This concretely illustrates Remark~\ref{rem:counting_caveat}: meeting the variable-counting threshold does not guarantee a real solution, and explains why numerical studies focusing on $d \le 7$ naturally observed $n_{\min}(d) = \lceil (3d^2+1)/4 \rceil$.
 
-  \item \textbf{Rigid saturation at $((87, 2, 11))$:}
-  At $d = 11$ ($m = 5$), the threshold $3(5)^2 + 2(5) + 2 = 87$ is already odd, giving $\mathrm{null}(J) = 88 - 85 = 3 = \dim G_\R$.
-  Remarkably, unlike $(35, 2, 7)$, this rigid zero-modulus system \emph{does} admit a real solution---found cleanly at seed~6 with full rank $85$, $\kappa_2(J) \approx 1168.7$, and raw Dicke KL error $4.33 \times 10^{-15}$ across all $s = 0, \dots, 10$, beating Conjecture~\ref{conj:bond} ($91$) by \textbf{4 qubits}.
+  \item \textbf{Zero-modulus numerical candidate at $((87, 2, 11))$:}
+  At $d = 11$ ($m = 5$), the heuristic threshold $3(5)^2 + 2(5) + 2 = 87$ is already odd, with expected nullity $88 - 85 = 3 = \dim G_\R$.
+  In contrast to $(35, 2, 7)$, optimization at seed~6 converges to a high-precision numerical candidate with numerical Jacobian rank $85$, $\kappa_2(J) \approx 1168.7$, and raw Dicke KL residual $4.33 \times 10^{-15}$ across all $s = 0, \dots, 10$---strongly suggesting an isolated real Kramers orbit $4$ qubits below Conjecture~\ref{conj:bond} ($91$). Rigorous Krawczyk certification of this candidate is left for future work.
 
-  \item \textbf{Smooth family at $((123, 2, 13))$:}
-  At $d = 13$ ($m = 6$), $3(6)^2 + 2(6) + 2 = 122$ rounds up to odd $n = 123$, yielding a $1$-parameter moduli family ($\mathrm{null}(J) = 4$) found at seed~14 with raw Dicke KL error $6.38 \times 10^{-15}$ across all $s = 0, \dots, 12$, beating Conjecture~\ref{conj:bond} ($127$) by \textbf{4 qubits}.
+  \item \textbf{Numerical candidate at $((123, 2, 13))$:}
+  At $d = 13$ ($m = 6$), $3(6)^2 + 2(6) + 2 = 122$ rounds up to odd $n = 123$, where seed~14 yields a high-precision numerical candidate (numerical nullity $4$, $\kappa_2(J) \approx 2967.0$) with raw Dicke KL residual $6.38 \times 10^{-15}$ across all $s = 0, \dots, 12$, $4$ qubits below Conjecture~\ref{conj:bond} ($127$). As with $((87, 2, 11))$, this remains an uncertified numerical candidate rather than a proved theorem.
 \end{enumerate}
 
-These results motivate a refined scaling conjecture replacing Conjecture~\ref{conj:bond}:
+Motivated by the proved $((59, 2, 9))$ counterexample, the heuristic counting threshold~\eqref{eq:real_kramers_threshold}, and these higher-distance numerical candidates, we formulate a refined scaling conjecture replacing Conjecture~\ref{conj:bond}:
 
 \begin{conjecture}[Refined Block-Length Scaling for Qubit PI Codes]
 \label{conj:refined}

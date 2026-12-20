@@ -12,9 +12,9 @@ This repository contains the research paper, exact rational certificates, numeri
 
 Conjecture 3.1 of `arXiv:2603.10981` conjectures that every qubit permutation-invariant (PI) quantum error-correcting code encoding 1 logical qubit into $n$ physical qubits with distance $d$ (correcting $t = d - 1$ deletions) satisfies $n(d) \ge (3d^2 + 1)/4$.
 
-Using the **Wigner time-reversal (Kramers doublet) selection rule** on odd $n$ with mixed-parity Dicke support ($|1_L\rangle = \Theta|0_L\rangle$, $b_r = (-1)^r \overline{a_{n-r}}$), we prove that all even-rank spherical tensor Knill–Laflamme conditions vanish identically, reducing the $2(2m+1)^2$ equations for odd distance $d = 2m + 1$ to $3m^2 + 2m$ quadratic equations and predicting feasibility at odd $n \ge (3d^2 - 2d + 7)/4$.
+Using the **Wigner time-reversal (Kramers doublet) selection rule** on odd $n$ with mixed-parity Dicke support ($|1_L\rangle = \Theta|0_L\rangle$, $b_r = (-1)^r \overline{a_{n-r}}$), we prove that all even-rank spherical tensor Knill–Laflamme conditions vanish identically, reducing the $2(2m+1)^2$ equations for odd distance $d = 2m + 1$ to an equivalent reduced system of $3m^2 + 2m$ quadratic equations. Heuristic parameter counting (modulo the 3-dimensional continuous symmetry group $\mathbb{R}_{>0} \times \mathrm{SO}(2)^2$) then suggests a threshold at odd $n \ge (3d^2 - 2d + 7)/4$.
 
-We exhibit and rigorously certify an exact **$((59, 2, 9))$** qubit PI code ($n = 59 < 61 = (3 \cdot 9^2 + 1)/4$), along with high-precision numerical counterexamples **$((87, 2, 11))$** ($87 < 91$) and **$((123, 2, 13))$** ($123 < 127$).
+We exhibit and rigorously certify an exact **$((59, 2, 9))$** qubit PI code ($n = 59 < 61 = (3 \cdot 9^2 + 1)/4$)—our sole machine-verified counterexample in Lean 4—and additionally report uncertified high-precision **numerical candidates** at **$((87, 2, 11))$** ($87 < 91$, Dicke KL residual $4.3 \times 10^{-15}$) and **$((123, 2, 13))$** ($123 < 127$, residual $6.4 \times 10^{-15}$).
 
 ## Repository Layout
 
