@@ -3,7 +3,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{amsmath,amssymb,amsthm,mathtools}
-\usepackage{booktabs,array}
+\usepackage{booktabs,array,graphicx}
 \usepackage{hyperref}
 \usepackage{geometry}
 \usepackage{microtype}
@@ -379,7 +379,8 @@ Table~\ref{tab:regimes} summarizes the heuristic parameter-vs-equation balance a
 \label{tab:regimes}
 \smallskip
 \small
-\setlength{\tabcolsep}{4.5pt}
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 Ansatz ($d = 2m + 1$) & Real vars & Symmetries & Reduced real eqs & Counting pred.\ $n$ \\
@@ -389,10 +390,11 @@ Pollatsek--Ruskai ($Z$-split) & $\tfrac{n+1}{2}$ & $\R_{>0}$ ($1$) & $\tfrac{3}{
 \textbf{Real Kramers (mixed parity)} & $n + 1$ & $\R_{>0} \times \SO(2)^2$ ($3$) & $3m^2 + 2m$ & $\ge \tfrac{3d^2 - 2d + 7}{4}$ (odd) \\
 \textbf{Complex Kramers (mixed parity)} & $2n + 2$ & $\R_{>0} \times \SU(2)^2$ ($7$) & $6m^2 + 3m$ & $\ge \tfrac{3d^2 - 3d + 10}{4}$ (odd) \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
-\section{Rigorous Certification of the $((59, 2, 9))$ Counterexample}
+\section{Rigorous Certification of the \texorpdfstring{$((59, 2, 9))$}{((59, 2, 9))} Counterexample}
 \label{sec:cert59}
 
 At $d = 9$ ($m = 4$, $t = 8$ deletions), Conjecture~\ref{conj:bond} asserts $n(9) \ge (3 \cdot 9^2 + 1)/4 = 61$.
@@ -487,7 +489,8 @@ Table~\ref{tab:certbounds} summarizes the exact rational inequalities verified b
 \label{tab:certbounds}
 \smallskip
 \small
-\setlength{\tabcolsep}{4.5pt}
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llll@{}}
 \toprule
 Quantity & Exact rational value & Certified bound & Status \\
@@ -507,7 +510,8 @@ $\sum_{j,k} |M_{j,k}|$ & $852{,}928 / 2^8 = 3{,}331.75$ & $\le 4{,}096 = 2^{12}$
 $\|(J_0 - \tilde{J})M\|_\infty$ & $\le 2^{-16} \sum_{j,k} |M_{j,k}|$ & $\le 1/16 = 0.0625$ & Verified \\
 \textbf{Total right inverse $\rho$} & $\le 1/4 + 1/16$ & $= \mathbf{5/16 = 0.3125 < 1}$ & \textbf{Hyp.\ (4) holds} \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \begin{theorem}[Disproof of Bond et al.~\cite{Bond2026}, Conjecture~3.1]
@@ -560,7 +564,7 @@ $r$ & $e_r$ & $U_r = 2^{24} u_{0,r}$ & $r$ & $e_r$ & $U_r = 2^{24} u_{0,r}$ & $r
 \end{tabular}
 \end{table}
 
-\section{Extended Numerical Study ($d = 2 \dots 13$) and Refined Conjectures}
+\section{Extended Numerical Study (\texorpdfstring{$d = 2 \dots 13$}{d = 2..13}) and Refined Conjectures}
 \label{sec:numerics}
 
 Using adaptive Levenberg--Marquardt optimization on the dyadically balanced reduced Kramers system (reproducible via \texttt{scripts/verify\_higher\_d.py}), we searched for real Kramers PI code candidates across all odd distances $d = 3, 5, 7, 9, 11, 13$, as well as general (non-Kramers) numerical candidates at even distances $d = 2, 4, 6$.
@@ -580,6 +584,7 @@ In this paper, $((59, 2, 9))$ is the \textbf{sole rigorously certified and Lean-
 \smallskip
 \small
 \setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}ccccccccc@{}}
 \toprule
 $d$ & $t$ & $\lceil \tfrac{3d^2+1}{4}\rceil$ & Red.\ eqs & Pred.\ $n$ & Found $n$ (Status) & $\Delta n$ & $\mathrm{null}(J)$ & Raw Dicke KL err \\
@@ -594,7 +599,8 @@ $d$ & $t$ & $\lceil \tfrac{3d^2+1}{4}\rceil$ & Red.\ eqs & Pred.\ $n$ & Found $n
 11 & 10 & 91 & 85 & 87 & 87 (num.\ cand.) & $-4$ & 3 & $4.33 \times 10^{-15}$ \\
 13 & 12 & 127 & 120 & 123 & 123 (num.\ cand.) & $-4$ & 4 & $6.38 \times 10^{-15}$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 Several structural observations emerge from Table~\ref{tab:family}:
@@ -628,7 +634,7 @@ Moreover, if complex Kramers orbits intersect the normalized locus at their para
 \section{Formal Verification in Lean~4}
 \label{sec:lean}
 
-Because our counterexample $((59, 2, 9))$ is established via a computer-assisted fixed-point argument, we formalized the \emph{entire} mathematical chain from first principles in Lean~4 (\texttt{leanprover/lean4:v4.37.1}) with \textbf{zero external dependencies} (no Mathlib), \textbf{zero \texttt{sorry}}, and \textbf{zero \texttt{native\_decide}} (\texttt{Lean.ofReduceBool}).
+Because our counterexample $((59, 2, 9))$ is established via a computer-assisted fixed-point argument, we formalized the \emph{entire} mathematical chain from first principles in Lean~4 (\texttt{v4.37.1}) with \textbf{zero external dependencies} (no Mathlib), \textbf{zero \texttt{sorry}}, and \textbf{zero \texttt{native\_decide}} (\texttt{Lean.\allowbreak ofReduceBool}).
 Every numerical inequality is verified purely inside Lean~4's trusted type-checking kernel by definitional reduction (\texttt{rfl}) on GMP \texttt{Nat} arithmetic.
 
 \subsection{Architecture of the \texttt{PIDeletionCode} Library}
@@ -641,7 +647,8 @@ Table~\ref{tab:lean} summarizes the 10-module architecture (6{,}704 lines total)
 \label{tab:lean}
 \smallskip
 \small
-\setlength{\tabcolsep}{4.5pt}
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lrl@{}}
 \toprule
 Module & Lines & Contents \\
@@ -659,7 +666,8 @@ Module & Lines & Contents \\
 \midrule
 \textbf{Total} & \textbf{6{,}704} & Zero Mathlib, zero \texttt{sorry}, zero \texttt{native\_decide}, zero warnings \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \subsection{Pure-Kernel Verification Performance Engineering}
@@ -693,7 +701,7 @@ theorem disproof_bond_et_al_conjecture_3_1 :
         inner n $\psi_0$ (applyOp ht $\pi$ E $\psi_1$) = 0)
 \end{lstlisting}
 
-Running \texttt{\#print axioms PIDeletionCode.disproof\_bond\_et\_al\_conjecture\_3\_1} outputs exclusively:
+Running \texttt{\#print axioms} on \texttt{PIDeletionCode.\allowbreak disproof\_bond\_et\_al\_conjecture\_3\_1} outputs exclusively:
 \begin{lstlisting}
 'PIDeletionCode.disproof_bond_et_al_conjecture_3_1' depends on axioms:
   [propext, Classical.choice, Quot.sound]
@@ -717,6 +725,7 @@ Our work settles Conjecture~3.1 of~\cite{Bond2026} in the negative and reveals t
   \item \textbf{Half-Integer-Spin Qudit Kramers Codes:} For physical qudits of \emph{even} local dimension $d_P = 2s + 1$ (half-integer spin $s \in \{\tfrac{1}{2}, \tfrac{3}{2}, \dots\}$) and odd $n$, the collective time-reversal operator $\Theta = e^{-i\pi S_y} K$ again satisfies $\Theta^2 = (-1)^{2ns} I = -I$. Extending our mixed-parity Kramers reduction to even-$d_P$ qudit PI codes is a natural next step complementing the qudit constructions of~\cite{Bond2026}.
 \end{enumerate}
 
+{\raggedright
 \begin{thebibliography}{10}
 
 \bibitem{Bond2026}
@@ -776,5 +785,6 @@ E.~Wigner,
 Nachrichten von der Gesellschaft der Wissenschaften zu G\"ottingen, Mathematisch-Physikalische Klasse, 546--559 (1932).
 
 \end{thebibliography}
+}
 
 \end{document}
