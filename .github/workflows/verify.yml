@@ -37,9 +37,33 @@ jobs:
             echo "ERROR: Unexpected axiom list!"
             exit 1
           fi
-          # Ensure no sorry / custom axioms / native_decide appear in executable Lean code
-          if grep -rnE "^\s*(axiom |.*native_decide|.*\bsorry\b)" PIDeletionCode/ PIDeletionCode.lean | grep -vE "^\S+:\d+:\s*(--|/-|and pure-kernel|GMP \`Nat\`|\(zero )"; then
-            echo "ERROR: Forbidden construct found!"
-            exit 1
-          fi
-          echo "Axiom and integrity audit PASSED!"
+          # Strip Lean block (/- ... -/) and line (-- ...) comments, then check executable code
+          python3 - << 'PY'
+          import glob, re, sys
+          files = ["PIDeletionCode.lean"] + sorted(glob.glob("PIDeletionCode/*.lean"))
+          pattern = re.compile(r"\b(sorry|native_decide|admit)\b|^\s*(axiom|unsafe)\b|@\[.*(implemented_by|extern)", re.M)
+          bad = []
+          for path in files:
+              text = open(path, encoding="utf-8").read()
+              # Strip nested /- ... -/ block comments
+              out, i, depth, n = [], 0, 0, len(text)
+              while i < n:
+                  if text[i:i+2] == "/-":
+                      depth += 1; i += 2
+                  elif depth > 0 and text[i:i+2] == "-/":
+                      depth -= 1; i += 2
+                  elif depth == 0:
+                      out.append(text[i]); i += 1
+                  else:
+                      if text[i] == "\n": out.append("\n")
+                      i += 1
+              cleaned = re.sub(r"--[^\n]*", "", "".join(out))
+              for m in pattern.finditer(cleaned):
+                  line_no = cleaned[:m.start()].count("\n") + 1
+                  bad.append(f"{path}:{line_no}: {m.group(0)}")
+          if bad:
+              print("ERROR: Forbidden constructs found in executable Lean code:")
+              for item in bad: print(" ", item)
+              sys.exit(1)
+          print(f"Axiom and integrity audit PASSED across {len(files)} Lean files!")
+          PY
