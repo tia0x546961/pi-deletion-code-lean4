@@ -1,5 +1,11 @@
 # Refuting the Quadratic Block-Length Conjecture for Permutation-Invariant Quantum Codes
 
+[![DOI](https://zenodo.org/badge/github/1504392507.svg)](https://doi.org/10.5281/zenodo.25453149)
+[![Verify Lean 4 Proof](https://github.com/tia0x546961/pi-deletion-code-lean4/actions/workflows/verify.yml/badge.svg)](https://github.com/tia0x546961/pi-deletion-code-lean4/actions/workflows/verify.yml)
+
+**Author:** Tianyu He (Southern University of Science and Technology, SUSTC) — `12611201@mail.sustech.edu.cn`  
+**Archival DOI:** [10.5281/zenodo.25453149](https://doi.org/10.5281/zenodo.25453149)
+
 This repository contains the research paper, exact rational certificates, numerical verification scripts, and **complete first-principles Lean 4 formalization** refuting Conjecture 3.1 of Bond, Minář, Ozols, Safavi-Naini, and Visnevskyi (*"Permutation-invariant codes: a numerical study and qudit constructions"*, `arXiv:2603.10981`).
 
 ## Main Result

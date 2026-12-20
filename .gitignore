@@ -21,3 +21,6 @@ __pycache__/
 .DS_Store
 *.swp
 *~
+
+# Local arXiv submission archive
+arxiv_submission.tar.gz
