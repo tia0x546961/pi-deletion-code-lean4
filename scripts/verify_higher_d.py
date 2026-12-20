@@ -13,7 +13,8 @@ import math
 import os
 import numpy as np
 
-DATA_DIR = "/mnt/data/Project/lean/paper/data"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_DIR = os.path.join(ROOT, "data")
 os.makedirs(DATA_DIR, exist_ok=True)
 
 def build_kramers_system(n: int, t: int):

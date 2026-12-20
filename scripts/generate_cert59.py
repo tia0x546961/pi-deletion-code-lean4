@@ -17,7 +17,7 @@ import os
 from fractions import Fraction
 import numpy as np
 
-ROOT = "/mnt/data/Project/lean/paper"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEAN_DIR = os.path.join(ROOT, "lean", "PIDeletionCode")
 DATA_DIR = os.path.join(ROOT, "data")
 os.makedirs(DATA_DIR, exist_ok=True)
